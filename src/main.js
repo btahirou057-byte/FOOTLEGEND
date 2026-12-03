@@ -49,6 +49,33 @@ const menu = new Menu($('menu'), settings => {
   }, 50);
 });
 
+// ---------- installation (application sur l'écran d'accueil, hors ligne) ----------
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker :', err));
+  });
+}
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  menu.canInstall = true;
+  menu.onInstall = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => {});
+    installPrompt = null;
+    menu.canInstall = false;
+    menu.render();
+  };
+  menu.render();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  menu.canInstall = false;
+  menu.render();
+});
+
 function tryFullscreen() {
   const el = document.documentElement;
   const touch = matchMedia('(pointer: coarse)').matches;
