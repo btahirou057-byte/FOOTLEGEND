@@ -242,10 +242,11 @@ export function createPlayers(scene, THREE) {
     all.forEach(p => {
       const speed = p.velocity.length();
 
+      // orientation vers la direction du mouvement (modèle 3D et joueur simple)
+      if (speed > 0.1) p.facing = Math.atan2(p.velocity.x, p.velocity.z);
+      p.group.rotation.y = p.facing;
+
       if (p.model) {
-        // orientation vers la direction du mouvement
-        if (speed > 0.1) p.facing = Math.atan2(p.velocity.x, p.velocity.z);
-        p.model.rotation.y = p.facing - p.group.rotation.y;
 
         // fondu entre repos et course
         const target = speed > 0.1 ? 1 : 0;

@@ -119,6 +119,33 @@ export function setupControls({
     pass();
   });
 
+  // DRIBBLE : le joueur pousse le ballon devant lui en courant
+  const toBall = new THREE.Vector3();
+  const moveDir = new THREE.Vector3();
+
+  function dribble() {
+    if (ball.position.y > ball.radius + 0.15) return; // ballon en l'air
+
+    toBall.set(
+      ball.position.x - player.group.position.x,
+      0,
+      ball.position.z - player.group.position.z
+    );
+    const dist = toBall.length();
+    if (dist > 0.9) return;
+
+    moveDir.copy(player.velocity).normalize();
+
+    // seulement si le ballon est devant le joueur
+    if (dist > 0.01 && toBall.dot(moveDir) / dist < -0.2) return;
+
+    // petite touche : le ballon part un peu plus vite que le joueur
+    const runSpeed = player.velocity.length();
+    ball.velocity.x = moveDir.x * runSpeed * 1.25;
+    ball.velocity.z = moveDir.z * runSpeed * 1.25;
+    ball.isMoving = true;
+  }
+
   function update(delta) {
 
     const moving = Math.abs(moveX) > 0.05 || Math.abs(moveZ) > 0.05;
@@ -130,7 +157,8 @@ export function setupControls({
       player.group.position.z += moveZ * speed * delta;
 
       player.velocity.set(moveX * speed, 0, moveZ * speed);
-      player.group.rotation.y = Math.atan2(moveX, -moveZ);
+
+      dribble();
     } else {
       player.velocity.set(0, 0, 0);
     }
