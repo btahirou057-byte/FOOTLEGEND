@@ -65,30 +65,27 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
   }
 
-  // REPOSITIONNER LES JOUEURS
-  function resetPlayers() {
+  // REPOSITIONNER LES JOUEURS POUR LE COUP D'ENVOI
+  // kickingTeam : équipe qui engage ('home' ou 'away')
+  const CENTER_CIRCLE = 5;
+  let nextKickoff = 'home';
 
-    players.home.forEach(player => {
+  function resetPlayers(kickingTeam = 'home') {
 
-      player.group.position.set(
-        player.group.userData.startX ?? 0,
-        0,
-        player.group.userData.startZ ?? 0
-      );
+    players.all.forEach(player => {
 
+      let z = player.group.userData.startZ ?? 0;
+
+      // l'avant-centre de l'équipe qui n'engage pas sort du rond central
+      if (player.number === 10 && player.team !== kickingTeam) {
+        z = Math.sign(z) * (CENTER_CIRCLE + 0.5);
+      }
+
+      player.group.position.set(player.group.userData.startX ?? 0, 0, z);
       player.velocity.set(0, 0, 0);
 
-    });
-
-    players.away.forEach(player => {
-
-      player.group.position.set(
-        player.group.userData.startX ?? 0,
-        0,
-        player.group.userData.startZ ?? 0
-      );
-
-      player.velocity.set(0, 0, 0);
+      // chacun regarde vers le but adverse
+      player.facing = player.team === 'home' ? Math.PI : 0;
 
     });
 
@@ -104,6 +101,9 @@ export function setupMatch({ THREE, ball, players, scene }) {
       player.group.position.z;
 
   });
+
+  // premier coup d'envoi : les bleus engagent
+  resetPlayers('home');
 
   // EMPECHER LE BALLON DE TRAVERSER LE FILET
   function keepBallInNet() {
@@ -144,6 +144,8 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
       homeScore++;
 
+      nextKickoff = 'away';
+
       celebrate('home');
 
       goal("BUT DE L'EQUIPE BLEUE !");
@@ -154,6 +156,8 @@ export function setupMatch({ THREE, ball, players, scene }) {
     else if (z > GOAL_LINE && Math.abs(x) < GOAL_HALF_WIDTH && ball.position.y < CROSSBAR) {
 
       awayScore++;
+
+      nextKickoff = 'home';
 
       celebrate('away');
 
@@ -270,7 +274,8 @@ export function setupMatch({ THREE, ball, players, scene }) {
         updateScore();
         updateTimer();
 
-        resetPlayers();
+        nextKickoff = 'home';
+        resetPlayers('home');
         resetBall();
 
         result.remove();
@@ -304,7 +309,7 @@ export function setupMatch({ THREE, ball, players, scene }) {
     if (kickoffTimer > 0) {
       kickoffTimer -= delta;
       if (kickoffTimer <= 0) {
-        resetPlayers();
+        resetPlayers(nextKickoff);
         resetBall();
       }
     }

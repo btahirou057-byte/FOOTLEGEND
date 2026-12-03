@@ -65,16 +65,26 @@ export function createPlayers(scene, THREE) {
   const away = [];
 
   const blue = 0x1266ff;
-  const red = 0xe52b2b;
+  const red = 0xe0101e;
   const skins = [0xc98b62, 0x8d5a3b, 0xf0c8a0, 0x6b4128, 0xd9a577];
   const hairs = [0x24201c, 0x111111, 0x4a3320, 0x24201c];
 
   // FORMATION 4-3-3
+  // positions tactiques en jeu (l'IA s'y replace) : les attaquants montent
   const formation = [
     [0, 20],
     [-11, 13], [-4, 14], [4, 14], [11, 13],
     [-8, 6], [0, 8], [8, 6],
     [-10, -5], [0, -8], [10, -5]
+  ];
+
+  // positions au coup d'envoi : chaque équipe dans son camp,
+  // l'avant-centre (index 9) juste derrière le ballon
+  const kickoffFormation = [
+    [0, 20],
+    [-11, 13], [-4, 14], [4, 14], [11, 13],
+    [-8, 7], [0, 8], [8, 7],
+    [-10, 1.5], [0, 0.8], [10, 1.5]
   ];
 
   const mat = (color, rough = 0.7) =>
@@ -103,7 +113,7 @@ export function createPlayers(scene, THREE) {
     return t;
   }
 
-  function createPlayer(teamColor, x, z, index, team) {
+  function createPlayer(teamColor, x, z, index, team, tactical) {
 
     const group = new THREE.Group();
     group.position.set(x, 0, z);
@@ -217,6 +227,7 @@ export function createPlayers(scene, THREE) {
       stats: makeStats(team, index),
       kickCooldown: 0,
       action: null,
+      tacticalPos: new THREE.Vector3(tactical[0], 0, tactical[1]),
       velocity: new THREE.Vector3(0, 0, 0),
       legs,
       leftArm,
@@ -232,9 +243,10 @@ export function createPlayers(scene, THREE) {
   }
 
   // CREER LES DEUX EQUIPES
-  formation.forEach(([x, z], index) => {
-    home.push(createPlayer(blue, x, z, index, 'home'));
-    away.push(createPlayer(red, -x, -z, index, 'away'));
+  kickoffFormation.forEach(([x, z], index) => {
+    const [tx, tz] = formation[index];
+    home.push(createPlayer(blue, x, z, index, 'home', [tx, tz]));
+    away.push(createPlayer(red, -x, -z, index, 'away', [-tx, -tz]));
   });
 
   const controlled = home[9];
@@ -250,8 +262,10 @@ export function createPlayers(scene, THREE) {
     const model = SkeletonUtils.clone(gltf.scene);
     model.scale.setScalar(1.1);
 
-    const tint = new THREE.Color(p.teamColor)
-      .lerp(new THREE.Color(0xffffff), 0.35);
+    // la texture du modèle est sombre : couleur éclaircie + légère lueur
+    // pour que le bleu et le rouge restent bien visibles
+    const tint = new THREE.Color(p.teamColor).offsetHSL(0, 0.1, 0.12);
+    const glow = new THREE.Color(p.teamColor);
 
     const bones = {};
     model.traverse(o => {
@@ -263,6 +277,10 @@ export function createPlayers(scene, THREE) {
       const tintOne = m => {
         const c = m.clone();
         if (c.color) c.color.copy(tint);
+        if (c.emissive) {
+          c.emissive.copy(glow);
+          c.emissiveIntensity = 0.35;
+        }
         return c;
       };
       o.material = Array.isArray(o.material)

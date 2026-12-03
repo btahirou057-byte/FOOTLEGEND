@@ -10,7 +10,7 @@ export function setupAI({ THREE, players, ball }) {
   const UP = new THREE.Vector3(0, 1, 0);
 
   const makeTeam = (list, goalZ, side) =>
-    list.map(p => ({ p, goalZ, side, list, base: p.group.position.clone() }));
+    list.map(p => ({ p, goalZ, side, list, base: p.tacticalPos.clone() }));
 
   // l'équipe bleue attaque vers -Z, la rouge vers +Z
   const teams = [

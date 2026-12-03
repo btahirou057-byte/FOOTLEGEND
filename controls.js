@@ -42,8 +42,23 @@ export function setupControls({
   let autoSwitchCooldown = 0;
 
   // CAMERA PLUS PROCHE, STYLE EA
-  camera.fov = 48;
-  camera.updateProjectionMatrix();
+  // réglages selon l'orientation de l'écran
+  //  height / back : hauteur et recul de la caméra derrière l'action
+  //  look          : décalage du point visé (positif = action plus haut à l'écran)
+  const CAMERA_LANDSCAPE = { fov: 48, height: 8.5, back: 13, look: -2 };
+  // portrait : vue plus large et action au-dessus des boutons
+  const CAMERA_PORTRAIT = { fov: 60, height: 13, back: 15, look: 3.8 };
+  let camSettings = null;
+
+  function updateCameraSettings() {
+    const next = camera.aspect < 0.9 ? CAMERA_PORTRAIT : CAMERA_LANDSCAPE;
+    if (next === camSettings) return;
+    camSettings = next;
+    camera.fov = next.fov;
+    camera.updateProjectionMatrix();
+  }
+  updateCameraSettings();
+
   const camTarget = new THREE.Vector3();
   const camPos = new THREE.Vector3();
   const lookAtPoint = new THREE.Vector3();
@@ -350,11 +365,17 @@ export function setupControls({
       player.group.position.z * 0.7 + ball.position.z * 0.3
     );
 
-    camPos.set(camTarget.x * 0.9, 8.5, camTarget.z + 13);
+    updateCameraSettings();
+
+    camPos.set(
+      camTarget.x * 0.9,
+      camSettings.height,
+      camTarget.z + camSettings.back
+    );
 
     camera.position.lerp(camPos, 1 - Math.exp(-4 * delta));
     lookAtPoint.lerp(camTarget, 1 - Math.exp(-6 * delta));
-    camera.lookAt(lookAtPoint.x, 1, lookAtPoint.z - 2);
+    camera.lookAt(lookAtPoint.x, 1, lookAtPoint.z + camSettings.look);
   }
 
   updateLabel();
