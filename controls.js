@@ -173,7 +173,8 @@ export function setupControls({
 
     const lift = 1.5 + c * 3.5 + Math.random() * c * 1.5;
 
-    ball.kick(power, dir, lift, 'home');
+    ball.kick(power, dir, lift, 'home', player);
+    players.playAction(player, 'kick');
   }
 
   function releaseShot() {
@@ -251,7 +252,8 @@ export function setupControls({
     const error = (1 - p) * 0.18 * (Math.random() * 2 - 1);
     dir.normalize().applyAxisAngle(UP, error);
 
-    ball.kick(speed, dir, 0.4, 'home');
+    ball.kick(speed, dir, 0.4, 'home', player);
+    players.playAction(player, 'pass');
 
     // on prend le controle du receveur
     if (mate) setControlled(mate);
@@ -294,6 +296,7 @@ export function setupControls({
     ball.velocity.x = moveDir.x * speed * touch;
     ball.velocity.z = moveDir.z * speed * touch;
     ball.lastTouch = 'home';
+    ball.lastKicker = player;
     ball.isMoving = true;
   }
 

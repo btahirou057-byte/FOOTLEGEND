@@ -61,6 +61,8 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
     ball.lastTouch = null;
 
+    ball.lastKicker = null;
+
   }
 
   // REPOSITIONNER LES JOUEURS
@@ -142,6 +144,8 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
       homeScore++;
 
+      celebrate('home');
+
       goal("BUT DE L'EQUIPE BLEUE !");
 
     }
@@ -150,6 +154,8 @@ export function setupMatch({ THREE, ball, players, scene }) {
     else if (z > GOAL_LINE && Math.abs(x) < GOAL_HALF_WIDTH && ball.position.y < CROSSBAR) {
 
       awayScore++;
+
+      celebrate('away');
 
       goal("BUT DE L'EQUIPE ROUGE !");
 
@@ -165,6 +171,14 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
     }
 
+  }
+
+  // LE BUTEUR CELEBRE (sauf contre son camp)
+  function celebrate(team) {
+    const scorer = ball.lastKicker;
+    if (scorer && scorer.team === team) {
+      players.playAction(scorer, 'celebrate');
+    }
   }
 
   // CELEBRATION DU BUT

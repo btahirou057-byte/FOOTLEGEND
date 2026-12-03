@@ -80,10 +80,12 @@ export function createBall(scene, THREE) {
   ball.radius = radius;
   ball.isMoving = false;
   ball.lastTouch = null;
+  ball.lastKicker = null;
 
   // TIR DU BALLON
-  // power : vitesse (m/s), lift : vitesse verticale, team : 'home' / 'away'
-  ball.kick = function(power, direction, lift, team) {
+  // power : vitesse (m/s), lift : vitesse verticale, team : 'home' / 'away',
+  // kicker : joueur qui frappe (pour la célébration du but)
+  ball.kick = function(power, direction, lift, team, kicker) {
 
     const dir = direction.clone().setY(0).normalize();
 
@@ -92,6 +94,7 @@ export function createBall(scene, THREE) {
     ball.velocity.y = lift ?? Math.min(power * 0.12, 3);
 
     if (team) ball.lastTouch = team;
+    if (kicker) ball.lastKicker = kicker;
     ball.isMoving = true;
   };
 

@@ -48,6 +48,27 @@ export function setupAI({ THREE, players, ball }) {
     return best;
   }
 
+  // côté du ballon pour le plongeon du gardien (+1 = sa gauche)
+  function diveSide(p) {
+    const dx = ball.position.x - p.group.position.x;
+    const dz = ball.position.z - p.group.position.z;
+    const localX = dx * Math.cos(p.facing) - dz * Math.sin(p.facing);
+    return { side: localX >= 0 ? 1 : -1, offset: Math.abs(localX) };
+  }
+
+  // animation de la frappe (sauf si un tacle vient d'être joué)
+  function animate(p, name) {
+    if (p.action && p.action.name === 'tackle') return;
+    if (p.isGoalkeeper) {
+      const { side, offset } = diveSide(p);
+      if (offset > 0.6) {
+        players.playAction(p, 'dive', side);
+        return;
+      }
+    }
+    players.playAction(p, name);
+  }
+
   function aiKick(a) {
     const p = a.p;
     const pos = p.group.position;
@@ -63,7 +84,8 @@ export function setupAI({ THREE, players, ball }) {
     if (dGoal < SHOOT_RANGE) {
       const s = p.stats.shot / 100;
       kickDir.normalize().applyAxisAngle(UP, (1 - s) * 0.3 * (Math.random() * 2 - 1));
-      ball.kick(11 + s * 8, kickDir, 1.5 + Math.random() * 2, a.side);
+      ball.kick(11 + s * 8, kickDir, 1.5 + Math.random() * 2, a.side, p);
+      animate(p, 'kick');
       return;
     }
 
@@ -77,14 +99,16 @@ export function setupAI({ THREE, players, ball }) {
       );
       const d = kickDir.length();
       kickDir.normalize().applyAxisAngle(UP, (1 - p.stats.pass / 100) * 0.2 * (Math.random() * 2 - 1));
-      ball.kick(ball.passSpeed(d), kickDir, 0.4, a.side);
+      ball.kick(ball.passSpeed(d), kickDir, 0.4, a.side, p);
+      animate(p, 'pass');
       mate.kickCooldown = 0; // le receveur peut jouer tout de suite
       return;
     }
 
     // CONDUITE DE BALLE vers l'avant
     kickDir.normalize();
-    ball.kick(4 + p.stats.dribble / 100 * 3, kickDir, 0, a.side);
+    ball.kick(4 + p.stats.dribble / 100 * 3, kickDir, 0, a.side, p);
+    if (p.isGoalkeeper) animate(p, 'pass');
   }
 
   function updateTeam(team, delta) {
@@ -125,6 +149,12 @@ export function setupAI({ THREE, players, ball }) {
       const pos = p.group.position;
       const run = runSpeed(p);
       let tx, tz, speed;
+
+      // pendant une célébration ou un plongeon, le joueur reste sur place
+      if (p.action && p.action.lockMove) {
+        p.velocity.set(0, 0, 0);
+        return;
+      }
 
       if (p.isGoalkeeper) {
         tx = clamp(ball.position.x, -3.5, 3.5);
@@ -168,6 +198,7 @@ export function setupAI({ THREE, players, ball }) {
         if (opponentDribbler) {
           const chance = 0.5 * (1 - opponentDribbler.stats.dribble / 150);
           if (Math.random() > chance) return;
+          players.playAction(p, 'tackle');
         }
 
         ballTouched = true;

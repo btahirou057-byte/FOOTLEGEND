@@ -1,5 +1,13 @@
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+import {
+  ANIMATIONS,
+  loadAnimationClips,
+  prepareClip,
+  boneKey,
+  applyProceduralPose,
+  resetProceduralPose
+} from './animations.js';
 
 const MODEL_URL =
   'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Soldier.glb';
@@ -208,6 +216,7 @@ export function createPlayers(scene, THREE) {
       name: NAMES[team][index],
       stats: makeStats(team, index),
       kickCooldown: 0,
+      action: null,
       velocity: new THREE.Vector3(0, 0, 0),
       legs,
       leftArm,
@@ -234,6 +243,9 @@ export function createPlayers(scene, THREE) {
   const all = [...home, ...away];
 
   // ---------- VRAI MODELE 3D ANIME ----------
+  let actionClips = {};          // clips Mixamo bruts (animations/)
+  const preparedClips = {};      // clips adaptés au modèle (partagés)
+
   function attachModel(p, gltf) {
     const model = SkeletonUtils.clone(gltf.scene);
     model.scale.setScalar(1.1);
@@ -241,7 +253,9 @@ export function createPlayers(scene, THREE) {
     const tint = new THREE.Color(p.teamColor)
       .lerp(new THREE.Color(0xffffff), 0.35);
 
+    const bones = {};
     model.traverse(o => {
+      if (o.isBone) bones[boneKey(o.name)] = o;
       if (!o.isMesh) return;
       o.castShadow = true;
       o.receiveShadow = true;
@@ -272,10 +286,29 @@ export function createPlayers(scene, THREE) {
     run.setEffectiveWeight(0);
 
     p.model = model;
+    p.bones = bones;
+    p.hipsRestY = bones.Hips ? bones.Hips.position.y : 1;
     p.mixer = mixer;
     p.idle = idle;
     p.run = run;
     p.runWeight = 0;
+    p.clipActions = {};
+
+    attachActionClips(p);
+  }
+
+  // crée les actions Mixamo (frappe, passe...) pour un joueur
+  function attachActionClips(p) {
+    if (!p.mixer) return;
+    Object.entries(actionClips).forEach(([name, raw]) => {
+      if (p.clipActions[name]) return;
+      preparedClips[name] ??= prepareClip(THREE, raw, p.bones, p.hipsRestY);
+      const action = p.mixer.clipAction(preparedClips[name]);
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      action.setEffectiveWeight(0);
+      p.clipActions[name] = action;
+    });
   }
 
   new GLTFLoader().load(
@@ -284,6 +317,55 @@ export function createPlayers(scene, THREE) {
     undefined,
     err => console.warn('Modèle 3D non chargé, joueurs simples gardés', err)
   );
+
+  loadAnimationClips().then(clips => {
+    actionClips = clips;
+    all.forEach(attachActionClips);
+  });
+
+  // ---------- ACTIONS (frappe, passe, tacle, plongeon, célébration) ----------
+  // side : plongeon uniquement, +1 vers la gauche du gardien, -1 vers sa droite
+  function playAction(p, name, side = 1) {
+    const cfg = ANIMATIONS[name];
+    if (!p || !cfg) return;
+
+    stopAction(p);
+
+    const clipAction = p.clipActions && p.clipActions[name];
+    let duration = cfg.duration;
+
+    if (clipAction) {
+      const clip = clipAction.getClip();
+      duration = Math.min((clip.duration - cfg.start) / cfg.speed, cfg.maxDuration);
+      clipAction.reset();
+      clipAction.timeScale = cfg.speed;
+      clipAction.time = cfg.start;
+      clipAction.play();
+      // plongeon de l'autre côté : modèle en miroir
+      if (name === 'dive' && side !== cfg.clipSide) {
+        p.model.scale.x = -Math.abs(p.model.scale.x);
+      }
+    }
+
+    p.action = {
+      name,
+      t: 0,
+      duration,
+      side,
+      clip: clipAction || null,
+      lockMove: !!cfg.lockMove
+    };
+  }
+
+  function stopAction(p) {
+    if (!p.action) return;
+    if (p.action.clip) {
+      p.action.clip.setEffectiveWeight(0);
+      p.action.clip.stop();
+    }
+    resetProceduralPose(p);
+    p.action = null;
+  }
 
   // ANIMATION
   function animatePlayers(delta) {
@@ -296,14 +378,28 @@ export function createPlayers(scene, THREE) {
       if (speed > 0.1) p.facing = Math.atan2(p.velocity.x, p.velocity.z);
       p.group.rotation.y = p.facing;
 
+      // progression de l'action en cours (fondu d'entrée/sortie)
+      let actionWeight = 0;
+      if (p.action) {
+        p.action.t += delta;
+        const { t: at, duration } = p.action;
+        if (at >= duration) {
+          stopAction(p);
+        } else {
+          actionWeight = Math.max(0, Math.min(1, at / 0.08, (duration - at) / 0.2));
+        }
+      }
+      const clipWeight = p.action && p.action.clip ? actionWeight : 0;
+
       if (p.model) {
 
-        // fondu entre repos et course
+        // fondu entre repos et course (atténué pendant un clip Mixamo)
         const target = speed > 0.1 ? 1 : 0;
         p.runWeight += (target - p.runWeight) * Math.min(1, delta * 8);
-        p.idle.setEffectiveWeight(1 - p.runWeight);
-        p.run.setEffectiveWeight(p.runWeight);
+        p.idle.setEffectiveWeight((1 - p.runWeight) * (1 - clipWeight));
+        p.run.setEffectiveWeight(p.runWeight * (1 - clipWeight));
         p.run.timeScale = THREE.MathUtils.clamp(speed / 5, 0.6, 1.6);
+        if (p.action && p.action.clip) p.action.clip.setEffectiveWeight(clipWeight);
         p.mixer.update(delta);
 
       } else {
@@ -323,11 +419,17 @@ export function createPlayers(scene, THREE) {
         }
       }
 
+      // pas de clip Mixamo pour cette action : animation générée par le code
+      if (p.action && !p.action.clip) {
+        applyProceduralPose(THREE, p, p.action.name,
+          p.action.t / p.action.duration, p.action.side);
+      }
+
       p.ring.visible = !!p.isControlled || p === api.controlled;
     });
   }
 
-  const api = { home, away, all, controlled, animatePlayers };
+  const api = { home, away, all, controlled, animatePlayers, playAction };
 
   console.log('22 joueurs FOOT LEGEND créés !');
 
