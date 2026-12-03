@@ -97,7 +97,7 @@ export class Hud {
   updateHint(match, human) {
     let txt = '';
     const sp = match.setPiece;
-    switch (human.context) {
+    switch (sp ? human.context : 'none') {
       case 'setpiece':
         if (sp.type === 'kickoff') txt = 'Appuie sur PASSE pour donner le coup d\'envoi';
         else if (sp.type === 'throw') txt = 'Joystick : viser · PASSE : lancer la touche';

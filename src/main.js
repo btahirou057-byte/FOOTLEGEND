@@ -49,6 +49,33 @@ const menu = new Menu($('menu'), settings => {
   }, 50);
 });
 
+// ---------- installation (application sur l'écran d'accueil, hors ligne) ----------
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker :', err));
+  });
+}
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  menu.canInstall = true;
+  menu.onInstall = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => {});
+    installPrompt = null;
+    menu.canInstall = false;
+    menu.render();
+  };
+  menu.render();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  menu.canInstall = false;
+  menu.render();
+});
+
 function tryFullscreen() {
   const el = document.documentElement;
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -196,7 +223,7 @@ class Game {
     }
 
     const sp = m.setPiece;
-    const aiming = m.state === 'setpiece' && h.context === 'setpiece' && sp && sp.type !== 'kickoff';
+    const aiming = m.state === 'setpiece' && h.context === 'setpiece' && !!sp && sp.type !== 'kickoff';
     arrow.visible = aiming;
     if (aiming) {
       arrow.position.set(m.ball.pos.x, 0.04, m.ball.pos.z);
@@ -284,9 +311,16 @@ class Game {
     dt = Math.min(dt, 0.1);
     try {
       this.tick(dt);
+      this.errors = 0;
     } catch (err) {
-      this.running = false;
-      showError(err);
+      // une erreur isolée ne doit pas arrêter le match : on ne s'arrête
+      // que si elle se répète à chaque image
+      console.error(err);
+      this.errors = (this.errors || 0) + 1;
+      if (this.errors > 30) {
+        this.running = false;
+        showError(err);
+      }
     }
   }
 

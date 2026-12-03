@@ -5,6 +5,13 @@ Aucune installation : la page `index.html` charge tout (hébergée sur GitHub Pa
 
 **Jouer :** https://btahirou057-byte.github.io/FOOTLEGEND/ (téléphone en mode paysage)
 
+## Installer sur le téléphone (jouable hors ligne)
+
+Android (Chrome) : ouvre le jeu, puis appuie sur **INSTALLER** dans le menu
+(ou menu ⋮ → « Installer l'application » / « Ajouter à l'écran d'accueil »).
+iPhone (Safari) : bouton Partager → « Sur l'écran d'accueil ».
+Après une première ouverture avec Internet, le jeu fonctionne sans connexion.
+
 ## Ce qui est jouable (étape 1 : gameplay complet)
 
 - **Match rapide 11 contre 11** sur un terrain aux vraies dimensions (105 × 68 m),
@@ -49,6 +56,9 @@ Penalty : le joystick vise dans le but, maintiens TIR pour la puissance.
 
 ```
 index.html          page, importmap three.js
+manifest.webmanifest, sw.js, icons/   installation et mode hors ligne
+                    (ajouter tout nouveau fichier à la liste de sw.js
+                    et changer VERSION à chaque mise à jour)
 css/style.css       interface mobile
 src/main.js         démarrage, boucle de jeu à pas fixe, liaison des modules
 src/config.js       dimensions, équipes, formations, difficulté
@@ -65,5 +75,5 @@ src/commentary.js   commentaires
 
 Modes carrière, ligue, coupe et tournoi ; multijoueur local/en ligne ;
 création et personnalisation d'équipes, transferts, progression des joueurs ;
-ralentis ; paquet Android (APK) ; modèles de joueurs plus détaillés et animations
+ralentis ; paquet Android (APK) pour le Play Store ; modèles de joueurs plus détaillés et animations
 capturées.

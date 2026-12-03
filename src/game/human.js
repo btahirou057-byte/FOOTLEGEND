@@ -100,7 +100,10 @@ export class HumanController {
       case 'attack': return { pass: 'PASSE', shoot: 'TIR', action: 'LOBÉE', dribble: 'DRIBBLE', sprint: 'SPRINT' };
       case 'support': return { pass: 'DEMANDER', shoot: 'TIR', action: 'LOBÉE', dribble: 'DRIBBLE', sprint: 'SPRINT' };
       case 'defend': return { pass: 'CHANGER', shoot: 'GLISSÉ', action: 'TACLE', dribble: 'PRESSING', sprint: 'SPRINT' };
-      case 'setpiece': return { pass: 'PASSE', shoot: 'TIR', action: this.match.setPiece.type === 'corner' ? 'CENTRE' : 'LOBÉE', dribble: '—', sprint: '—' };
+      case 'setpiece': {
+        const sp = this.match.setPiece;
+        return { pass: 'PASSE', shoot: 'TIR', action: sp && sp.type === 'corner' ? 'CENTRE' : 'LOBÉE', dribble: '—', sprint: '—' };
+      }
       case 'penalty': return { pass: '—', shoot: 'TIR', action: '—', dribble: '—', sprint: '—' };
       case 'penaltySave': return { pass: 'PLONGER', shoot: 'PLONGER', action: 'PLONGER', dribble: '—', sprint: '—' };
       case 'loose': return { pass: 'CHANGER', shoot: 'TIR', action: 'TACLE', dribble: 'DRIBBLE', sprint: 'SPRINT' };

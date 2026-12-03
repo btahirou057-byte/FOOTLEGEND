@@ -51,6 +51,8 @@ export class Menu {
     this.root = root;
     this.onStart = onStart;
     this.settings = loadSettings();
+    this.canInstall = false;      // vrai quand le navigateur propose l'installation
+    this.onInstall = null;
     this.render();
   }
 
@@ -89,7 +91,10 @@ export class Menu {
           ${this.teamCard(s.awayTeam, 'away')}
         </div>
         <div class="opts">${opts}</div>
-        <button id="btn-start" class="big">JOUER</button>
+        <div class="row">
+          <button id="btn-start" class="big">JOUER</button>
+          ${this.canInstall ? '<button id="btn-install" class="big alt">INSTALLER</button>' : ''}
+        </div>
         <p class="small">Paysage recommandé · Clavier : flèches + Espace / K / L / I / Maj</p>
       </div>`;
 
@@ -99,6 +104,8 @@ export class Menu {
     this.root.querySelectorAll('.opt').forEach(o => {
       o.querySelector('button').onclick = () => this.cycleOpt(o.dataset.key);
     });
+    const inst = this.root.querySelector('#btn-install');
+    if (inst) inst.onclick = () => this.onInstall && this.onInstall();
     this.root.querySelector('#btn-start').onclick = () => {
       saveSettings(this.settings);
       this.onStart(this.settings);
