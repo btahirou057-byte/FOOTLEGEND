@@ -103,7 +103,7 @@ export function setupMatch({ THREE, ball, players, scene }) {
     const z = ball.position.z;
 
     // BUT DE L'EQUIPE BLEUE
-    if (z < -23 && Math.abs(x) < 3.5) {
+    if (z < -25 && Math.abs(x) < 3.5 && ball.position.y < 2.4) {
 
       homeScore++;
 
@@ -112,7 +112,7 @@ export function setupMatch({ THREE, ball, players, scene }) {
     }
 
     // BUT DE L'EQUIPE ROUGE
-    else if (z > 23 && Math.abs(x) < 3.5) {
+    else if (z > 25 && Math.abs(x) < 3.5 && ball.position.y < 2.4) {
 
       awayScore++;
 

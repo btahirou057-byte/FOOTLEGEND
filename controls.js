@@ -88,7 +88,7 @@ export function setupControls({
 
   function getDirection() {
     const direction = new THREE.Vector3(moveX, 0, -1);
-    if (Math.abs(moveZ) > 0.1) direction.z = -moveZ;
+    if (Math.abs(moveZ) > 0.1) direction.z = moveZ;
     if (direction.length() < 0.1) direction.set(0, 0, -1);
     return direction.normalize();
   }
