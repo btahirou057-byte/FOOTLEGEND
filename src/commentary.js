@@ -30,7 +30,12 @@ const LINES = {
   cross: ['Centre de {player} !', '{player} centre dans la surface !'],
   halftime: ['C\'est la mi-temps ! {home} {hs} - {as} {away}.'],
   fulltime: ['C\'est terminé ! Score final : {home} {hs} - {as} {away}.'],
-  interception: ['Interception de {player}.', 'Bien lu par {player}.']
+  interception: ['Interception de {player}.', 'Bien lu par {player}.'],
+  shootoutStart: ['Égalité ! Tout va se jouer aux tirs au but !', 'Place à la séance de tirs au but !'],
+  shootGoal: ['{player} transforme son tir au but !', 'Pas de pitié, {player} marque !'],
+  shootSave: ['ARRÊT ! Le gardien sort le tir de {player} !', 'Le gardien a deviné ! {player} manque !'],
+  shootMiss: ['{player} rate le cadre !', 'À côté ! {player} manque sa chance !'],
+  shootWin: ['{team} remporte la séance de tirs au but !']
 };
 
 export class Commentary {
@@ -105,7 +110,14 @@ export class Commentary {
     m.on('skill', d => this.say('skill', { player: d.player.name }));
     m.on('pass', d => { if (d.kind === 'centre') this.say('cross', { player: d.player.name }); });
     m.on('halftime', () => this.say('halftime', {}, true));
-    m.on('fulltime', () => this.say('fulltime', {}, true));
+    m.on('fulltime', () => {
+      if (m.shootout && m.shootout.winner) {
+        this.say('shootWin', { team: (m.shootout.winner === 'home' ? m.home : m.away).def.name }, true);
+      } else this.say('fulltime', {}, true);
+    });
     m.on('interception', d => this.say('interception', { player: d.player.name }));
+    m.on('shootoutStart', () => this.say('shootoutStart', {}, true));
+    m.on('shootoutKick', d => this.say(d.result === 'goal' ? 'shootGoal' : d.result === 'save' ? 'shootSave' : 'shootMiss',
+      { player: d.taker.name }, true));
   }
 }

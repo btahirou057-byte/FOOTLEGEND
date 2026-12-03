@@ -30,7 +30,7 @@ export class GameCamera {
     let mode = 'tv';
     let focus = null;
 
-    if (match.state === 'setpiece' && sp && sp.type === 'penalty') mode = 'penalty';
+    if (sp && sp.type === 'penalty' && (match.state === 'setpiece' || match.state === 'shootkick' || match.state === 'shootwait')) mode = 'penalty';
     if (match.state === 'dead' && match.pending && match.pending.type === 'goal') {
       const scorer = ball.lastTouch;
       if (scorer && !scorer.sentOff) { mode = 'goal'; focus = scorer; }

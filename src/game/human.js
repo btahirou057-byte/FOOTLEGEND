@@ -82,7 +82,7 @@ export class HumanController {
     const m = this.match;
     const ball = m.ball;
     const sp = m.setPiece;
-    if (m.state === 'setpiece' && sp) {
+    if ((m.state === 'setpiece' || m.state === 'shootkick') && sp) {
       if (sp.type === 'penalty') return sp.team === this.team ? 'penalty' : 'penaltySave';
       if (sp.team === this.team && sp.taker === this.player) return 'setpiece';
       return 'wait';
@@ -528,6 +528,7 @@ export class HumanController {
     const p = this.player;
     const b = this.input.buttons;
     const sp = m.setPiece;
+    if (m.state === 'shootkick') { this.charging = false; return; }   // tir déjà parti
     if (sp.taker !== p) this.switchTo(sp.taker);
     p.stop();
     const gw = PITCH.goalHalfWidth;

@@ -11,7 +11,8 @@ import { GameAudio } from './audio.js';
 import { Commentary } from './commentary.js';
 import { Input } from './ui/input.js';
 import { Hud } from './ui/hud.js';
-import { Menu } from './ui/menu.js';
+import { Menu, setReturnView } from './ui/menu.js';
+import { loadTournament, saveTournament, recordResult, finishRound } from './tournament.js';
 
 // =====================================================================
 //  POINT D'ENTRÉE : menu -> création du match -> boucle de jeu
@@ -33,14 +34,14 @@ window.addEventListener('unhandledrejection', e => showError(e.reason));
 const audio = new GameAudio();
 let game = null;
 
-const menu = new Menu($('menu'), settings => {
+const menu = new Menu($('menu'), (settings, tour) => {
   audio.start();
   menu.hide();
   $('loading').classList.add('show');
   // laisse le navigateur afficher l'écran de chargement avant la construction
   setTimeout(() => {
     try {
-      game = new Game(settings);
+      game = new Game(settings, tour);
       window.footlegend = game;        // accès pour le débogage depuis la console
       $('loading').classList.remove('show');
       document.body.classList.add('playing');
@@ -87,8 +88,9 @@ function tryFullscreen() {
 
 // ---------------------------------------------------------------------
 class Game {
-  constructor(settings) {
+  constructor(settings, tour = null) {
     this.settings = settings;
+    this.tour = tour;               // match de tournoi : { matchId, knockout, stage, round }
     const homeDef = TEAMS.find(t => t.id === settings.homeTeam) || TEAMS[0];
     const awayDef = TEAMS.find(t => t.id === settings.awayTeam) || TEAMS[1];
     const aiFormations = ['4-3-3', '4-4-2', '4-2-3-1'];
@@ -110,7 +112,8 @@ class Game {
       humanSide: 'home',
       formation: settings.formation,
       aiFormation: aiFormations[Math.floor(Math.random() * aiFormations.length)],
-      settings
+      settings,
+      knockout: !!(tour && tour.knockout)
     });
     const m = this.match;
 
@@ -283,10 +286,65 @@ class Game {
       };
     });
     m.on('fulltime', data => {
+      if (this.tour) this.saveTournamentResult();
       setTimeout(() => {
-        hud.showFulltime(m, data, () => location.reload(), () => location.reload());
+        if (this.tour) {
+          hud.showFulltime(m, data, () => this.leave('tournament'), null, this.tourOutcome());
+        } else {
+          hud.showFulltime(m, data, () => this.leave('quick'), () => this.leave('home'));
+        }
       }, 600);
     });
+    // tirs au but : annonces
+    m.on('shootoutStart', () => {
+      hud.toast('TIRS AU BUT', 'info', 2.2);
+      this.excitement = 0.8;
+    });
+    m.on('shootoutKick', d => {
+      if (d.result === 'goal') { audio.roar(); hud.toast('BUT !', 'goal', 1.4); this.excitement = 1; }
+      else { audio.ooh(); hud.toast(d.result === 'save' ? 'ARRÊT !' : 'RATÉ !', 'red', 1.4); }
+    });
+  }
+
+  // retour au menu (rechargement : libère proprement la mémoire 3D)
+  leave(view) {
+    setReturnView(view);
+    location.reload();
+  }
+
+  // enregistre le score du match dans le tournoi, simule les autres matchs
+  saveTournamentResult() {
+    const t = loadTournament();
+    if (!t) return;
+    const fx = t.matches.find(x => x.id === this.tour.matchId);
+    if (!fx || fx.played) return;
+    const m = this.match;
+    const userHome = fx.home === t.user;
+    const so = m.shootout;
+    const goals = l => l.filter(Boolean).length;
+    const my = m.home.score;
+    const their = m.away.score;
+    let pens = null;
+    if (so && so.winner) {
+      const pm = goals(so.kicks.home);
+      const pt = goals(so.kicks.away);
+      pens = userHome ? { h: pm, a: pt } : { h: pt, a: pm };
+    }
+    recordResult(t, fx.id, userHome ? my : their, userHome ? their : my, pens);
+    finishRound(t);
+    saveTournament(t);
+    this.savedTournament = t;
+  }
+
+  // message affiché à la fin d'un match de tournoi
+  tourOutcome() {
+    const t = this.savedTournament;
+    const w = this.match.winnerSide;
+    let text;
+    if (t && t.champion) text = t.champion === t.user ? '🏆 Tu remportes le tournoi !' : 'Défaite en finale.';
+    else if (this.tour.knockout) text = w === 'home' ? 'Qualifié pour la finale !' : 'Éliminé en demi-finale.';
+    else text = w === 'home' ? 'Victoire : +3 points' : w === 'away' ? 'Défaite : 0 point' : 'Match nul : +1 point';
+    return { text, button: 'CONTINUER' };
   }
 
   pause() {
@@ -298,7 +356,7 @@ class Game {
       this.input.reset();
       m.paused = false;
       this.last = performance.now();
-    }, () => location.reload());
+    }, () => this.leave(this.tour ? 'tournament' : 'home'));
   }
 
   // ---------- boucle ----------

@@ -14,8 +14,10 @@ const tmp = new THREE.Vector3();
 const R = BALL_RADIUS;
 
 export class Match {
-  constructor({ homeDef, awayDef, humanSide = 'home', formation = '4-3-3', aiFormation = '4-3-3', settings }) {
+  constructor({ homeDef, awayDef, humanSide = 'home', formation = '4-3-3', aiFormation = '4-3-3', settings, knockout = false }) {
     this.settings = settings;
+    this.knockout = knockout;      // match à élimination directe : tirs au but si égalité
+    this.shootout = null;
     this.level = DIFFICULTY[settings.difficulty] || DIFFICULTY.normal;
 
     this.home = new Team(homeDef, 'home', humanSide === 'home' ? formation : aiFormation, humanSide === 'home');
@@ -115,7 +117,7 @@ export class Match {
 
     // chronomètre
     const waitingKickoff = this.state === 'setpiece' && this.setPiece && this.setPiece.type === 'kickoff';
-    if (this.state !== 'halftime' && this.state !== 'prekick' && !waitingKickoff) {
+    if (this.state !== 'halftime' && this.state !== 'prekick' && !waitingKickoff && !this.shootout) {
       this.time += dt;
     }
 
@@ -158,6 +160,10 @@ export class Match {
       if (this.stateTime > this.deadDuration) this.afterDead();
     } else if (this.state === 'halftime') {
       if (this.stateTime > 3) this.secondHalf();
+    } else if (this.state === 'shootkick') {
+      this.updateShootoutKick(dt);
+    } else if (this.state === 'shootwait') {
+      if (this.stateTime > 2.2) this.nextShootoutKick();
     }
 
     this.updateReferee(dt);
@@ -166,7 +172,7 @@ export class Match {
     if (this.human) this.human.context = this.human.computeContext();
 
     // fin de mi-temps / de match (pas pendant une action dangereuse)
-    if (this.time >= this.halfLength && (this.state === 'play' || this.state === 'setpiece')) {
+    if (!this.shootout && this.time >= this.halfLength && (this.state === 'play' || this.state === 'setpiece')) {
       const danger = ball.owner && Math.abs(ball.owner.team.attackGoalX - ball.pos.x) < 25;
       if (!danger || this.time > this.halfLength + 8) this.endHalf();
     }
@@ -365,7 +371,8 @@ export class Match {
       return;
     }
     if (pd.type === 'fulltime') {
-      this.finish();
+      if (this.knockout && this.home.score === this.away.score) this.startShootout();
+      else this.finish();
       return;
     }
     this.startSetPiece(pd.type, pd.team, pd.spot);
@@ -452,7 +459,7 @@ export class Match {
   // ==============================================================
   //  COUPS DE PIED ARRETES
   // ==============================================================
-  startSetPiece(type, team, spot) {
+  startSetPiece(type, team, spot, forcedTaker = null) {
     const ball = this.ball;
     const opp = team.opponent;
     const gw = PITCH.goalHalfWidth;
@@ -492,7 +499,7 @@ export class Match {
       const gx = team.attackGoalX;
       bx = gx - team.dir * PITCH.penaltySpot;
       bz = 0;
-      taker = this.bestBy(team.field, p => p.stats.shooting);
+      taker = forcedTaker || this.bestBy(team.field, p => p.stats.shooting);
       this.arrangePenalty(team, bx);
     }
 
@@ -628,7 +635,8 @@ export class Match {
 
     // ballon joué : le jeu reprend
     if (this.setPieceKicked()) {
-      this.endSetPiece();
+      if (this.shootout) this.setState('shootkick');
+      else this.endSetPiece();
       return;
     }
 
@@ -744,6 +752,92 @@ export class Match {
     this.kickoff(this.firstKickoff === 'home' ? 'away' : 'home');
   }
 
+  // ==============================================================
+  //  TIRS AU BUT (match à élimination directe terminé sur un nul)
+  // ==============================================================
+  startShootout() {
+    const order = team => team.active.filter(p => !p.isGK)
+      .sort((a, b) => b.stats.shooting - a.stats.shooting);
+    this.shootout = {
+      kicks: { home: [], away: [] },
+      order: { home: order(this.home), away: order(this.away) },
+      turn: 'home',
+      winner: null
+    };
+    this.emit('shootoutStart', this.shootout);
+    this.emit('whistle', { short: false });
+    this.nextShootoutKick(true);
+  }
+
+  // résultat acquis ? (5 tirs chacun, puis mort subite)
+  shootoutDecided() {
+    const so = this.shootout;
+    const h = so.kicks.home;
+    const a = so.kicks.away;
+    const goals = l => l.filter(Boolean).length;
+    const gh = goals(h);
+    const ga = goals(a);
+    if (h.length <= 5 && a.length <= 5) {
+      if (gh + (5 - h.length) < ga) return 'away';
+      if (ga + (5 - a.length) < gh) return 'home';
+      if (h.length === 5 && a.length === 5 && gh !== ga) return gh > ga ? 'home' : 'away';
+      return null;
+    }
+    if (h.length === a.length && gh !== ga) return gh > ga ? 'home' : 'away';
+    return null;
+  }
+
+  nextShootoutKick(first = false) {
+    const so = this.shootout;
+    if (!first) {
+      const w = this.shootoutDecided();
+      if (w) {
+        so.winner = w;
+        this.emit('whistle', { short: false, triple: true });
+        this.finish();
+        return;
+      }
+    }
+    const team = so.turn === 'home' ? this.home : this.away;
+    const list = so.order[so.turn];
+    const taker = list[so.kicks[so.turn].length % list.length];
+    for (const p of this.players) { p.action = null; p.stun = 0; }
+    this.startSetPiece('penalty', team, null, taker);
+  }
+
+  // ballon frappé : but, arrêt ou raté ?
+  updateShootoutKick(dt) {
+    const so = this.shootout;
+    const ball = this.ball;
+    const sp = this.setPiece;
+    const team = sp.team;
+    const gk = team.opponent.gk;
+    if (!gk.controlled) this.ais[team.opponent.side].updateGK(gk, dt);
+    this.goalkeeperSaves();
+    const gx = team.attackGoalX;
+    let result = null;
+    if (Math.abs(ball.pos.x) > PITCH.halfL) {
+      const inNet = ball.inNet || (Math.abs(ball.pos.z) < PITCH.goalHalfWidth && ball.pos.y < PITCH.goalHeight);
+      result = inNet && Math.sign(ball.pos.x) === Math.sign(gx) ? 'goal' : 'miss';
+    } else if (ball.owner === gk) {
+      result = 'save';
+    } else if (this.stateTime > 0.4 && (ball.speed < 1.5 || (ball.vel.x * Math.sign(gx) < 0 && this.stateTime > 0.6))) {
+      result = ball.lastKick && ball.lastKick.type === 'save' ? 'save' : 'miss';
+    } else if (this.stateTime > 4) {
+      result = 'miss';
+    } else if (Math.abs(ball.pos.z) > PITCH.halfW) {
+      result = 'miss';
+    }
+    if (!result) return;
+    const scored = result === 'goal';
+    so.kicks[so.turn].push(scored);
+    if (scored) sp.taker.startAction('celebrate');
+    this.emit('shootoutKick', { team, taker: sp.taker, result, kicks: so.kicks });
+    if (scored) this.emit('whistle', { short: true });
+    so.turn = so.turn === 'home' ? 'away' : 'home';
+    this.setState('shootwait');
+  }
+
   finish() {
     this.setState('fulltime');
     const total = this.home.stats.possession + this.away.stats.possession || 1;
@@ -751,12 +845,20 @@ export class Match {
       home: this.home, away: this.away,
       possession: Math.round((this.home.stats.possession / total) * 100),
       events: this.events,
+      shootout: this.shootout,
       motm: this.manOfTheMatch()
     });
   }
 
+  // vainqueur du match ('home', 'away' ou null pour un nul)
+  get winnerSide() {
+    if (this.home.score !== this.away.score) return this.home.score > this.away.score ? 'home' : 'away';
+    return this.shootout ? this.shootout.winner : null;
+  }
+
   manOfTheMatch() {
-    const winner = this.home.score >= this.away.score ? this.home : this.away;
+    let winner = this.home.score >= this.away.score ? this.home : this.away;
+    if (this.shootout && this.shootout.winner) winner = this.shootout.winner === 'home' ? this.home : this.away;
     const score = p => p.matchStats.goals * 4 + p.matchStats.saves * 1.5 + p.matchStats.tackles * 0.6 +
       p.matchStats.passesOk * 0.12 + p.matchStats.shots * 0.3 - (p.sentOff ? 5 : 0);
     return winner.players.reduce((a, b) => (score(b) > score(a) ? b : a));

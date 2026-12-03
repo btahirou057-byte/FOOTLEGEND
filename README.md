@@ -12,6 +12,14 @@ Android (Chrome) : ouvre le jeu, puis appuie sur **INSTALLER** dans le menu
 iPhone (Safari) : bouton Partager → « Sur l'écran d'accueil ».
 Après une première ouverture avec Internet, le jeu fonctionne sans connexion.
 
+## Modes de jeu
+
+- **Match rapide** : choisis les deux équipes et joue un match.
+- **Tournoi** : 8 équipes en 2 groupes de 4 (3 journées, classement avec points,
+  différence de buts), demi-finales (1A-2B, 1B-2A) puis finale, **tirs au but**
+  en cas d'égalité. Tes matchs se jouent en 3D, les autres sont simulés.
+  La progression est sauvegardée sur l'appareil.
+
 ## Ce qui est jouable (étape 1 : gameplay complet)
 
 - **Match rapide 11 contre 11** sur un terrain aux vraies dimensions (105 × 68 m),
@@ -69,11 +77,12 @@ src/render/         scene.js, stadium.js, playerModel.js, ballModel.js, camera.j
 src/ui/             menu.js, hud.js, input.js
 src/audio.js        sons
 src/commentary.js   commentaires
+src/tournament.js   tournoi : calendrier, classements, phase finale, sauvegarde
 ```
 
 ## Pas encore fait (étapes suivantes)
 
-Modes carrière, ligue, coupe et tournoi ; multijoueur local/en ligne ;
+Modes carrière et ligue ; multijoueur local/en ligne ;
 création et personnalisation d'équipes, transferts, progression des joueurs ;
 ralentis ; paquet Android (APK) pour le Play Store ; modèles de joueurs plus détaillés et animations
 capturées.

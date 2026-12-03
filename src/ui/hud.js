@@ -54,7 +54,12 @@ export class Hud {
     const mm = Math.floor(min);
     const ss = Math.floor((min - mm) * 60);
     this.el.clock.textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-    this.el.half.textContent = match.half === 1 ? '1re MT' : '2e MT';
+    if (match.shootout) {
+      const g = l => l.filter(Boolean).length;
+      this.el.half.textContent = `TAB ${g(match.shootout.kicks.home)}-${g(match.shootout.kicks.away)}`;
+    } else {
+      this.el.half.textContent = match.half === 1 ? '1re MT' : '2e MT';
+    }
 
     // étiquettes des boutons selon la situation
     if (human) {
@@ -236,14 +241,30 @@ export class Hud {
     this.showPanel(`<h2>MI-TEMPS</h2>${this.header(match)}${this.eventsList(match.events)}${this.statsTable(match, this.possession(match))}`);
   }
 
-  showFulltime(match, data, onReplay, onMenu) {
+  // tour = { text, button } pour un match de tournoi (un seul bouton)
+  showFulltime(match, data, onReplay, onMenu, tour = null) {
     const motm = data.motm;
-    this.showPanel(`<h2>FIN DU MATCH</h2>${this.header(match)}${this.eventsList(match.events)}
+    const buttons = tour
+      ? `<div class="row"><button id="btn-replay" class="big">${tour.button}</button></div>`
+      : '<div class="row"><button id="btn-replay" class="big">REJOUER</button><button id="btn-menu" class="big alt">MENU</button></div>';
+    this.showPanel(`<h2>FIN DU MATCH</h2>${this.header(match)}${this.shootoutLine(match)}
+      ${tour ? `<p class="outcome">${tour.text}</p>` : ''}
+      ${this.eventsList(match.events)}
       ${this.statsTable(match, data.possession)}
       <p class="motm">Homme du match : <b>${motm.name}</b> (${motm.team.def.name})</p>
-      <div class="row"><button id="btn-replay" class="big">REJOUER</button><button id="btn-menu" class="big alt">MENU</button></div>`);
+      ${buttons}`);
     this.$('#btn-replay').onclick = onReplay;
-    this.$('#btn-menu').onclick = onMenu;
+    const menuBtn = this.$('#btn-menu');
+    if (menuBtn) menuBtn.onclick = onMenu;
+  }
+
+  shootoutLine(match) {
+    const so = match.shootout;
+    if (!so) return '';
+    const marks = l => l.map(g => (g ? '●' : '○')).join(' ');
+    const goals = l => l.filter(Boolean).length;
+    return `<div class="tab">Tirs au but : <b>${goals(so.kicks.home)} - ${goals(so.kicks.away)}</b>
+      <div><span>${marks(so.kicks.home)}</span> · <span>${marks(so.kicks.away)}</span></div></div>`;
   }
 
   showPause(match, onResume, onMenu) {
