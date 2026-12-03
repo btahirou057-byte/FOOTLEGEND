@@ -12,6 +12,13 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
   let matchFinished = false;
   let goalCooldown = 0;
+  let kickoffTimer = 0;
+
+  // FILETS : profondeur du but derrière la ligne
+  const GOAL_LINE = 25;
+  const NET_BACK = 26.6;
+  const GOAL_HALF_WIDTH = 3.5;
+  const CROSSBAR = 2.4;
 
   // TABLEAU DES SCORES
   const scoreboard = document.getElementById("scoreboard");
@@ -51,6 +58,10 @@ export function setupMatch({ THREE, ball, players, scene }) {
     ball.rotation.set(0, 0, 0);
 
     ball.isMoving = false;
+
+    ball.lastTouch = null;
+
+    ball.lastKicker = null;
 
   }
 
@@ -94,6 +105,32 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
   });
 
+  // EMPECHER LE BALLON DE TRAVERSER LE FILET
+  function keepBallInNet() {
+
+    const z = ball.position.z;
+
+    if (
+      Math.abs(z) > GOAL_LINE &&
+      Math.abs(ball.position.x) < GOAL_HALF_WIDTH &&
+      ball.position.y < CROSSBAR
+    ) {
+
+      // fond du filet
+      if (Math.abs(z) > NET_BACK) {
+        ball.position.z = Math.sign(z) * NET_BACK;
+        ball.velocity.z *= -0.15;
+        ball.velocity.x *= 0.3;
+      }
+
+      // le filet amortit fortement le ballon
+      ball.velocity.x *= 0.9;
+      ball.velocity.z *= 0.9;
+
+    }
+
+  }
+
   // DETECTER UN BUT
   function checkGoal() {
 
@@ -103,18 +140,22 @@ export function setupMatch({ THREE, ball, players, scene }) {
     const z = ball.position.z;
 
     // BUT DE L'EQUIPE BLEUE
-    if (z < -23 && Math.abs(x) < 3.5) {
+    if (z < -GOAL_LINE && Math.abs(x) < GOAL_HALF_WIDTH && ball.position.y < CROSSBAR) {
 
       homeScore++;
+
+      celebrate('home');
 
       goal("BUT DE L'EQUIPE BLEUE !");
 
     }
 
     // BUT DE L'EQUIPE ROUGE
-    else if (z > 23 && Math.abs(x) < 3.5) {
+    else if (z > GOAL_LINE && Math.abs(x) < GOAL_HALF_WIDTH && ball.position.y < CROSSBAR) {
 
       awayScore++;
+
+      celebrate('away');
 
       goal("BUT DE L'EQUIPE ROUGE !");
 
@@ -132,14 +173,22 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
   }
 
+  // LE BUTEUR CELEBRE (sauf contre son camp)
+  function celebrate(team) {
+    const scorer = ball.lastKicker;
+    if (scorer && scorer.team === team) {
+      players.playAction(scorer, 'celebrate');
+    }
+  }
+
   // CELEBRATION DU BUT
   function goal(message) {
 
     updateScore();
 
-    resetBall();
-
+    // le ballon reste dans le filet, puis engagement après la célébration
     goalCooldown = 3;
+    kickoffTimer = 2;
 
     const notification = document.createElement("div");
 
@@ -216,6 +265,7 @@ export function setupMatch({ THREE, ball, players, scene }) {
         matchTime = 0;
         matchFinished = false;
         goalCooldown = 0;
+        kickoffTimer = 0;
 
         updateScore();
         updateTimer();
@@ -242,9 +292,21 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
     updateTimer();
 
+    // LE FILET RETIENT LE BALLON
+    keepBallInNet();
+
     // COOLDOWN
     if (goalCooldown > 0) {
       goalCooldown -= delta;
+    }
+
+    // ENGAGEMENT APRES UN BUT
+    if (kickoffTimer > 0) {
+      kickoffTimer -= delta;
+      if (kickoffTimer <= 0) {
+        resetPlayers();
+        resetBall();
+      }
     }
 
     // DETECTION DES BUTS
