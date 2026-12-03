@@ -59,6 +59,8 @@ export function setupMatch({ THREE, ball, players, scene }) {
 
     ball.isMoving = false;
 
+    ball.lastTouch = null;
+
   }
 
   // REPOSITIONNER LES JOUEURS

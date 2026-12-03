@@ -122,10 +122,55 @@ canvas {
   position: absolute;
   right: 20px;
   bottom: 35px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
   gap: 12px;
   pointer-events: auto;
+}
+
+/* TIR en bas a droite, plus gros */
+#actions #shoot {
+  width: 85px;
+  height: 75px;
+  background: #c8102e;
+}
+
+#actions #switch {
+  background: #0b3d91;
+}
+
+#player-name {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 14, 24, 0.7);
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+
+#power-bar {
+  display: none;
+  position: absolute;
+  right: 20px;
+  bottom: 205px;
+  width: 170px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+#power-fill {
+  width: 0%;
+  height: 100%;
+  background: #39e75f;
 }
 
 #actions button {
@@ -164,5 +209,15 @@ canvas {
   #actions {
     right: 12px;
     bottom: 25px;
+  }
+
+  #power-bar {
+    right: 12px;
+    bottom: 190px;
+  }
+
+  #player-name {
+    top: 50px;
+    font-size: 10px;
   }
 }

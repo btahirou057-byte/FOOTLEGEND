@@ -4,6 +4,53 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
 const MODEL_URL =
   'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Soldier.glb';
 
+// ---------- STATISTIQUES (0 a 100) ----------
+const ROLE_STATS = {
+  GK:  { speed: 55, shot: 50, pass: 62, dribble: 40 },
+  DEF: { speed: 70, shot: 52, pass: 66, dribble: 55 },
+  MID: { speed: 74, shot: 68, pass: 82, dribble: 75 },
+  ATT: { speed: 84, shot: 80, pass: 72, dribble: 80 }
+};
+
+// joueurs fictifs (index 0 = gardien, index 9 = n°10 vedette)
+const NAMES = {
+  home: ['L. Moreau', 'T. Diallo', 'A. Benali', 'J. Mercier', 'S. Kone',
+         'Y. Fofana', 'M. Lambert', 'I. Sylla', 'N. Petit', 'K. Malo', 'R. Gomis'],
+  away: ['P. Novak', 'E. Rossi', 'C. Santos', 'H. Becker', 'O. Adeyemi',
+         'F. Lopes', 'G. Ricci', 'V. Horvat', 'B. Mensah', 'D. Okoro', 'L. Varga']
+};
+
+// vedettes : ailier ultra-rapide (bleus) et buteur puissant (rouges)
+const STARS = {
+  home: { 9: { speed: 97, shot: 89, pass: 80, dribble: 92 } },
+  away: { 9: { speed: 90, shot: 93, pass: 76, dribble: 85 } }
+};
+
+function positionOf(index) {
+  if (index === 0) return 'GK';
+  if (index <= 4) return 'DEF';
+  if (index <= 7) return 'MID';
+  return 'ATT';
+}
+
+function makeStats(team, index) {
+  const star = STARS[team][index];
+  if (star) return { ...star };
+  const base = ROLE_STATS[positionOf(index)];
+  const vary = v => Math.max(30, Math.min(99, Math.round(v + (Math.random() - 0.5) * 10)));
+  return {
+    speed: vary(base.speed),
+    shot: vary(base.shot),
+    pass: vary(base.pass),
+    dribble: vary(base.dribble)
+  };
+}
+
+// vitesse de course en m/s selon la stat VITESSE (sprint = x1.6)
+export function runSpeed(p) {
+  return 3.8 + p.stats.speed / 100 * 2.4;
+}
+
 export function createPlayers(scene, THREE) {
 
   const home = [];
@@ -157,7 +204,10 @@ export function createPlayers(scene, THREE) {
       teamColor: jerseyColor,
       number: index + 1,
       role: isGK ? 'Gardien' : 'Joueur',
-      speed: isGK ? 3 : 5,
+      position: positionOf(index),
+      name: NAMES[team][index],
+      stats: makeStats(team, index),
+      kickCooldown: 0,
       velocity: new THREE.Vector3(0, 0, 0),
       legs,
       leftArm,

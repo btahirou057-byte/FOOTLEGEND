@@ -79,17 +79,26 @@ export function createBall(scene, THREE) {
 
   ball.radius = radius;
   ball.isMoving = false;
+  ball.lastTouch = null;
 
   // TIR DU BALLON
-  ball.kick = function(power, direction) {
+  // power : vitesse (m/s), lift : vitesse verticale, team : 'home' / 'away'
+  ball.kick = function(power, direction, lift, team) {
 
-    const dir = direction.clone().normalize();
+    const dir = direction.clone().setY(0).normalize();
 
     ball.velocity.x = dir.x * power;
     ball.velocity.z = dir.z * power;
-    ball.velocity.y = Math.min(power * 0.12, 3);
+    ball.velocity.y = lift ?? Math.min(power * 0.12, 3);
 
+    if (team) ball.lastTouch = team;
     ball.isMoving = true;
+  };
+
+  // vitesse a donner pour que le ballon roule jusqu'a une distance donnee
+  // (frottement 0.985 par image a 60 i/s => decroissance k = 0.907 /s)
+  ball.passSpeed = function(distance) {
+    return Math.min(distance * 0.907 * 1.15 + 3, 22);
   };
 
   // MISE A JOUR
