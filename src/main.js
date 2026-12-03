@@ -196,7 +196,7 @@ class Game {
     }
 
     const sp = m.setPiece;
-    const aiming = m.state === 'setpiece' && h.context === 'setpiece' && sp && sp.type !== 'kickoff';
+    const aiming = m.state === 'setpiece' && h.context === 'setpiece' && !!sp && sp.type !== 'kickoff';
     arrow.visible = aiming;
     if (aiming) {
       arrow.position.set(m.ball.pos.x, 0.04, m.ball.pos.z);
@@ -284,9 +284,16 @@ class Game {
     dt = Math.min(dt, 0.1);
     try {
       this.tick(dt);
+      this.errors = 0;
     } catch (err) {
-      this.running = false;
-      showError(err);
+      // une erreur isolée ne doit pas arrêter le match : on ne s'arrête
+      // que si elle se répète à chaque image
+      console.error(err);
+      this.errors = (this.errors || 0) + 1;
+      if (this.errors > 30) {
+        this.running = false;
+        showError(err);
+      }
     }
   }
 

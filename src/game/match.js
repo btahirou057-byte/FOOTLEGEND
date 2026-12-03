@@ -161,6 +161,9 @@ export class Match {
     }
 
     this.updateReferee(dt);
+    // l'état a pu changer pendant ce pas (coup de pied arrêté joué, sortie...) :
+    // le contexte affiché du joueur humain doit suivre
+    if (this.human) this.human.context = this.human.computeContext();
 
     // fin de mi-temps / de match (pas pendant une action dangereuse)
     if (this.time >= this.halfLength && (this.state === 'play' || this.state === 'setpiece')) {
