@@ -32,6 +32,11 @@ export async function showMenuBanner() {
   ready = ready || init();
   if (!(await ready)) return;
   try {
+    // Hauteur réelle de la bannière (en pixels CSS) pour laisser la place en bas du menu
+    AdMob.addListener?.('bannerAdSizeChanged', size => {
+      const h = Math.round(size?.height || 0);
+      if (h > 0) document.documentElement.style.setProperty('--ad-h', h + 'px');
+    });
     await AdMob.showBanner({
       adId: BANNER_AD_UNIT_ID,
       adSize: 'ADAPTIVE_BANNER',
