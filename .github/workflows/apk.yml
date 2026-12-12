@@ -53,6 +53,9 @@ jobs:
               img.save(f"{res}/mipmap-{d}/ic_launcher_round.png")
           PY
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          # identifiant d'application AdMob (obligatoire, sinon l'application plante au lancement)
+          sed -i 's#</application>#    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-2609581421896510~5466250831"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -c "gms.ads.APPLICATION_ID" android/app/src/main/AndroidManifest.xml
 
       - name: Version et signature
         env:

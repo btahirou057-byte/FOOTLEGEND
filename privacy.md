@@ -10,11 +10,17 @@ Cette politique explique comment l'application « FOOT LEGEND » (« l'applicati
 
 ## 2. Données collectées
 
-Nous ne collectons aucune donnée personnelle. L'application n'exige ni compte, ni adresse e-mail, ni numéro de téléphone, et ne demande aucune autorisation sensible (position, contacts, photos, micro, caméra).
+Nous ne collectons aucune donnée personnelle et nous n'exigeons ni compte, ni adresse e-mail, ni numéro de téléphone. L'application ne demande aucune autorisation sensible (position, contacts, photos, micro, caméra). Toutefois, le service de publicité décrit à la section 3 peut collecter certaines informations sur votre appareil.
 
-## 3. Publicité et statistiques
+## 3. Publicité et services tiers
 
-L'application ne contient **aucune publicité** et n'utilise **aucun service de statistiques ou de suivi**.
+L'application affiche de la publicité dans ses **menus** (jamais pendant un match), grâce au service **Google AdMob**. Ce service peut utiliser l'identifiant publicitaire de votre appareil, votre adresse IP et des informations techniques (modèle, version d'Android) pour afficher des annonces. Nous n'avons pas accès à ces données.
+
+Pour les utilisateurs de l'Espace économique européen, un message de consentement s'affiche au premier lancement afin de choisir vos préférences.
+
+Pour en savoir plus : https://policies.google.com/privacy
+
+Vous pouvez réinitialiser ou désactiver la personnalisation des annonces dans les paramètres Android (Google > Annonces).
 
 ## 4. Données stockées sur l'appareil
 
@@ -22,7 +28,7 @@ Les réglages du jeu (niveau de difficulté, qualité graphique, son, commentair
 
 ## 5. Connexion Internet
 
-Le jeu fonctionne **hors ligne** : tous les fichiers nécessaires sont inclus dans l'application. Aucune donnée de jeu n'est envoyée sur Internet.
+Le jeu fonctionne **hors ligne** : tous les fichiers nécessaires sont inclus dans l'application. Une connexion Internet sert uniquement à afficher la publicité du menu. Aucune donnée de jeu n'est envoyée.
 
 ## 6. Commentaires vocaux
 
@@ -30,7 +36,7 @@ Si vous activez la voix des commentaires, l'application utilise la synthèse voc
 
 ## 7. Enfants
 
-L'application ne collecte aucune donnée, y compris auprès des enfants. Elle ne s'adresse pas spécifiquement aux enfants de moins de 13 ans.
+L'application ne s'adresse pas spécifiquement aux enfants de moins de 13 ans.
 
 ## 8. Modifications
 
