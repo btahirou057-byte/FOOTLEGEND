@@ -314,6 +314,14 @@ h1 span { color: #3ee07a; }
 }
 
 /* place pour la bannière publicitaire (menu seulement) */
-body.ad-on #menu { padding-bottom: calc(var(--ad-h, 64px) + 12px); }
-/* le contenu défile : on garde de la place sous le bouton JOUER */
-body.ad-on .menu { padding-bottom: calc(var(--ad-h, 64px) + 24px); }
+body.ad-on #menu { padding-bottom: calc(var(--ad-h, 100px) + 12px); }
+body.ad-on .menu { padding-bottom: calc(var(--ad-h, 100px) + 24px); }
+/* le bouton JOUER reste visible, juste au-dessus de la bannière */
+body.ad-on .menu .row {
+  position: sticky;
+  bottom: calc(var(--ad-h, 100px) + 6px);
+  z-index: 5;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(6, 20, 12, 0.82);
+}
