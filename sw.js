@@ -6,7 +6,7 @@
 //  Changer VERSION à chaque mise à jour des fichiers listés.
 // =====================================================================
 
-const VERSION = 'footlegend-v1';
+const VERSION = 'footlegend-v2';
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 
 const APP_FILES = [
@@ -18,6 +18,7 @@ const APP_FILES = [
     './icons/maskable-512.png',
     './icons/apple-touch-icon.png',
     './css/style.css',
+    './src/ads.js',
     './src/audio.js',
     './src/commentary.js',
     './src/config.js',

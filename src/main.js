@@ -12,6 +12,7 @@ import { Commentary } from './commentary.js';
 import { Input } from './ui/input.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { showMenuBanner, removeBanner } from './ads.js';
 
 // =====================================================================
 //  POINT D'ENTRÉE : menu -> création du match -> boucle de jeu
@@ -35,6 +36,7 @@ let game = null;
 
 const menu = new Menu($('menu'), settings => {
   audio.start();
+  removeBanner();
   menu.hide();
   $('loading').classList.add('show');
   // laisse le navigateur afficher l'écran de chargement avant la construction
@@ -48,6 +50,8 @@ const menu = new Menu($('menu'), settings => {
     } catch (err) { showError(err); }
   }, 50);
 });
+
+showMenuBanner();
 
 // ---------- installation (application sur l'écran d'accueil, hors ligne) ----------
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

@@ -312,3 +312,6 @@ h1 span { color: #3ee07a; }
   .opt-val { padding: 5px 8px; }
   .big { padding: 11px 38px; font-size: 16px; }
 }
+
+/* place pour la bannière publicitaire (menu seulement) */
+body.ad-on #menu { padding-bottom: 64px; }
