@@ -12,6 +12,7 @@ import { Commentary } from './commentary.js';
 import { Input } from './ui/input.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { Tournament, teamOf } from './tournament.js';
 import { showMenuBanner, removeBanner } from './ads.js';
 
 // =====================================================================
@@ -288,7 +289,25 @@ class Game {
     });
     m.on('fulltime', data => {
       setTimeout(() => {
-        hud.showFulltime(m, data, () => location.reload(), () => location.reload());
+        if (!this.settings.tournament) {
+          hud.showFulltime(m, data, () => location.reload(), () => location.reload());
+          return;
+        }
+        // tournoi : on enregistre le résultat tout de suite (sauvegarde)
+        const t = Tournament.load();
+        const res = t && Tournament.report(t, m.home.score, m.away.score);
+        const goTour = () => { try { sessionStorage.setItem('fl.tour', '1'); } catch { /* ignore */ } location.reload(); };
+        hud.showFulltime(m, data, goTour, () => location.reload(), { replay: 'CONTINUER', menu: 'MENU' });
+        if (res) {
+          let msg;
+          if (res.match.pen) {
+            msg = `Égalité : tirs au but ${res.match.home === t.user ? res.match.pen.join(' - ') : res.match.pen.slice().reverse().join(' - ')} · ${res.userWon ? 'qualifié !' : 'éliminé'}`;
+          } else {
+            msg = res.userWon ? 'Qualifié pour le tour suivant !' : 'Éliminé du tournoi.';
+          }
+          if (res.status === 'champion') msg = '🏆 Tu remportes le tournoi !';
+          hud.el.overlay.querySelector('.motm').insertAdjacentHTML('afterend', `<p class="motm tour-res"><b>${res.round} : ${msg}</b></p>`);
+        }
       }, 600);
     });
   }

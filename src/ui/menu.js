@@ -1,4 +1,5 @@
 import { TEAMS, FORMATIONS, DEFAULTS } from '../config.js';
+import { Tournament, ROUND_NAMES, teamOf } from '../tournament.js';
 
 // =====================================================================
 //  MENU : match rapide (choix des équipes, formation, réglages)
@@ -53,6 +54,11 @@ export class Menu {
     this.settings = loadSettings();
     this.canInstall = false;      // vrai quand le navigateur propose l'installation
     this.onInstall = null;
+    this.view = 'quick';          // 'quick' = match rapide, 'tour' = tournoi
+    this.tourTeam = this.settings.homeTeam;
+    try {
+      if (sessionStorage.getItem('fl.tour')) { this.view = 'tour'; sessionStorage.removeItem('fl.tour'); }
+    } catch { /* ignore */ }
     this.render();
   }
 
@@ -73,6 +79,7 @@ export class Menu {
   }
 
   render() {
+    if (this.view === 'tour') return this.renderTour();
     const s = this.settings;
     const opts = Object.keys(OPTIONS).map(k => `
       <div class="opt" data-key="${k}">
@@ -93,6 +100,7 @@ export class Menu {
         <div class="opts">${opts}</div>
         <div class="row">
           <button id="btn-start" class="big">JOUER</button>
+          <button id="btn-tour" class="big gold">🏆 TOURNOI</button>
           ${this.canInstall ? '<button id="btn-install" class="big alt">INSTALLER</button>' : ''}
         </div>
         <p class="small">Paysage recommandé · Clavier : flèches + Espace / K / L / I / Maj</p>
@@ -104,11 +112,104 @@ export class Menu {
     this.root.querySelectorAll('.opt').forEach(o => {
       o.querySelector('button').onclick = () => this.cycleOpt(o.dataset.key);
     });
+    this.root.querySelector('#btn-tour').onclick = () => { this.view = 'tour'; this.render(); };
     const inst = this.root.querySelector('#btn-install');
     if (inst) inst.onclick = () => this.onInstall && this.onInstall();
     this.root.querySelector('#btn-start').onclick = () => {
       saveSettings(this.settings);
       this.onStart(this.settings);
+    };
+  }
+
+  // ---------- tournoi ----------
+  bracketHtml(t) {
+    const cell = (id, score, pen, win) => {
+      if (!id) return '<div class="bt empty">?</div>';
+      const tm = teamOf(id);
+      const me = id === t.user ? ' me' : '';
+      return `<div class="bt${me}${win ? ' win' : ''}"><i style="background:${hex(tm.kit.shirt)}"></i><span>${tm.short}</span><b>${score === null ? '' : score}${pen ? ` (${pen})` : ''}</b></div>`;
+    };
+    const cols = [];
+    for (let r = 0; r < 3; r++) {
+      const round = t.rounds[r];
+      const n = 4 >> r;
+      let html = '';
+      for (let i = 0; i < n; i++) {
+        const m = round && round.matches[i];
+        if (!m) { html += `<div class="bm">${cell(null)}${cell(null)}</div>`; continue; }
+        const done = !!m.winner;
+        html += `<div class="bm">${cell(m.home, done ? m.score[0] : null, m.pen && m.pen[0], done && m.winner === m.home)}${cell(m.away, done ? m.score[1] : null, m.pen && m.pen[1], done && m.winner === m.away)}</div>`;
+      }
+      cols.push(`<div class="bc"><h4>${ROUND_NAMES[r]}</h4>${html}</div>`);
+    }
+    return `<div class="bracket">${cols.join('')}</div>`;
+  }
+
+  renderTour() {
+    const s = this.settings;
+    const t = Tournament.load();
+    let body;
+    if (!t) {
+      const tm = teamOf(this.tourTeam) || TEAMS[0];
+      body = `
+        <p class="small">Coupe à élimination directe : 8 équipes, 3 tours. Ta progression est sauvegardée.</p>
+        <div class="teams">
+          <div class="team-pick">
+            <button class="arrow" data-move="-1">‹</button>
+            <div class="team-card">
+              <div class="kit" style="--shirt:${hex(tm.kit.shirt)};--sleeve:${hex(tm.kit.sleeve)};--shorts:${hex(tm.kit.shorts)}">
+                <span class="shirt"></span><span class="shorts"></span>
+              </div>
+              <div class="team-name">${tm.name}</div>
+              <div class="team-rating">Note ${tm.rating} · ★ ${tm.star.name}</div>
+              <div class="team-side">CHOISIS TON ÉQUIPE</div>
+            </div>
+            <button class="arrow" data-move="1">›</button>
+          </div>
+        </div>
+        <div class="opts">
+          <div class="opt" data-key="difficulty"><span>${LABELS.difficulty}</span><button class="opt-val">${fmt('difficulty', s.difficulty)}</button></div>
+          <div class="opt" data-key="halfMinutes"><span>${LABELS.halfMinutes}</span><button class="opt-val">${fmt('halfMinutes', s.halfMinutes)}</button></div>
+        </div>
+        <div class="row"><button id="btn-new" class="big gold">COMMENCER</button><button id="btn-back" class="big alt">RETOUR</button></div>`;
+    } else {
+      let status = '';
+      let actions;
+      if (t.status === 'playing') {
+        const opp = teamOf(Tournament.opponent(t));
+        status = `<p class="tour-status">${Tournament.roundName(t)} · contre <b>${opp.name}</b></p>`;
+        actions = `<button id="btn-continue" class="big gold">JOUER LE MATCH</button>`;
+      } else if (t.status === 'champion') {
+        status = `<p class="tour-status champ">🏆 CHAMPION ! Tu as gagné le tournoi avec ${teamOf(t.user).name}.</p>`;
+        actions = `<button id="btn-reset" class="big gold">NOUVEAU TOURNOI</button>`;
+      } else {
+        status = `<p class="tour-status out">Éliminé. Vainqueur du tournoi : <b>${teamOf(t.champion).name}</b></p>`;
+        actions = `<button id="btn-reset" class="big gold">NOUVEAU TOURNOI</button>`;
+      }
+      body = `${status}${this.bracketHtml(t)}
+        <div class="row">${actions}${t.status === 'playing' ? '<button id="btn-reset" class="big alt">ABANDONNER</button>' : ''}<button id="btn-back" class="big alt">RETOUR</button></div>`;
+    }
+
+    this.root.innerHTML = `<div class="menu-bg"></div><div class="menu"><h1>FOOT <span>LEGEND</span></h1><p class="tagline">Tournoi</p>${body}</div>`;
+    const $ = sel => this.root.querySelector(sel);
+    this.root.querySelectorAll('.arrow').forEach(b => {
+      b.onclick = () => {
+        const d = Number(b.dataset.move);
+        const i = TEAMS.findIndex(x => x.id === this.tourTeam);
+        this.tourTeam = TEAMS[(i + d + TEAMS.length) % TEAMS.length].id;
+        this.render();
+      };
+    });
+    this.root.querySelectorAll('.opt').forEach(o => {
+      o.querySelector('button').onclick = () => { this.cycleOpt(o.dataset.key); saveSettings(this.settings); };
+    });
+    if ($('#btn-back')) $('#btn-back').onclick = () => { this.view = 'quick'; this.render(); };
+    if ($('#btn-new')) $('#btn-new').onclick = () => { Tournament.create(this.tourTeam); this.render(); };
+    if ($('#btn-reset')) $('#btn-reset').onclick = () => {
+      if (t.status !== 'playing' || confirm('Abandonner ce tournoi ?')) { Tournament.clear(); this.render(); }
+    };
+    if ($('#btn-continue')) $('#btn-continue').onclick = () => {
+      this.onStart({ ...this.settings, homeTeam: t.user, awayTeam: Tournament.opponent(t), tournament: true });
     };
   }
 

@@ -6,7 +6,7 @@
 //  Changer VERSION à chaque mise à jour des fichiers listés.
 // =====================================================================
 
-const VERSION = 'footlegend-v2';
+const VERSION = 'footlegend-v3';
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 
 const APP_FILES = [
@@ -22,6 +22,7 @@ const APP_FILES = [
     './src/audio.js',
     './src/commentary.js',
     './src/config.js',
+    './src/tournament.js',
     './src/game/actions.js',
     './src/game/ai.js',
     './src/game/ball.js',

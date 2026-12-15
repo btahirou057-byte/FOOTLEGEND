@@ -236,12 +236,12 @@ export class Hud {
     this.showPanel(`<h2>MI-TEMPS</h2>${this.header(match)}${this.eventsList(match.events)}${this.statsTable(match, this.possession(match))}`);
   }
 
-  showFulltime(match, data, onReplay, onMenu) {
+  showFulltime(match, data, onReplay, onMenu, labels = {}) {
     const motm = data.motm;
     this.showPanel(`<h2>FIN DU MATCH</h2>${this.header(match)}${this.eventsList(match.events)}
       ${this.statsTable(match, data.possession)}
       <p class="motm">Homme du match : <b>${motm.name}</b> (${motm.team.def.name})</p>
-      <div class="row"><button id="btn-replay" class="big">REJOUER</button><button id="btn-menu" class="big alt">MENU</button></div>`);
+      <div class="row"><button id="btn-replay" class="big">${labels.replay || 'REJOUER'}</button><button id="btn-menu" class="big alt">${labels.menu || 'MENU'}</button></div>`);
     this.$('#btn-replay').onclick = onReplay;
     this.$('#btn-menu').onclick = onMenu;
   }
