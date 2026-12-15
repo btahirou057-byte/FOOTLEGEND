@@ -12,6 +12,7 @@ import { Commentary } from './commentary.js';
 import { Input } from './ui/input.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { League } from './league.js';
 import { Tournament, teamOf } from './tournament.js';
 import { showMenuBanner, removeBanner } from './ads.js';
 
@@ -289,6 +290,18 @@ class Game {
     });
     m.on('fulltime', data => {
       setTimeout(() => {
+        if (this.settings.league) {
+          const l = League.load();
+          const res = l && League.report(l, m.home.score, m.away.score);
+          const goLeague = () => { try { sessionStorage.setItem('fl.tour', 'league'); } catch { /* ignore */ } location.reload(); };
+          hud.showFulltime(m, data, goLeague, () => location.reload(), { replay: 'CONTINUER', menu: 'MENU' });
+          if (res) {
+            const out = { win: 'Victoire (+3 pts)', draw: 'Match nul (+1 pt)', loss: 'Défaite' }[res.result];
+            const end = res.status === 'finished' ? (res.rank === 1 ? ' · 🏆 Champion !' : ` · saison terminée, ${res.rank}e`) : ` · tu es ${res.rank}${res.rank === 1 ? 'er' : 'e'} au classement`;
+            hud.el.overlay.querySelector('.motm').insertAdjacentHTML('afterend', `<p class="motm tour-res"><b>Journée ${res.day} : ${out}${end}</b></p>`);
+          }
+          return;
+        }
         if (!this.settings.tournament) {
           hud.showFulltime(m, data, () => location.reload(), () => location.reload());
           return;
