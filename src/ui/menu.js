@@ -1,4 +1,5 @@
 import { TEAMS, FORMATIONS, DEFAULTS } from '../config.js';
+import { CareerMode, LINES, MAX_LEVEL } from '../careermode.js';
 import { Career, ACHIEVEMENTS } from '../career.js';
 import { League } from '../league.js';
 import { Tournament, ROUND_NAMES, teamOf } from '../tournament.js';
@@ -60,7 +61,7 @@ export class Menu {
     this.tourTeam = this.settings.homeTeam;
     try {
       const f = sessionStorage.getItem('fl.tour');
-      if (f) { this.view = f === 'league' ? 'league' : 'tour'; sessionStorage.removeItem('fl.tour'); }
+      if (f) { this.view = f === 'league' ? 'league' : f === 'cm' ? 'cm' : 'tour'; sessionStorage.removeItem('fl.tour'); }
     } catch { /* ignore */ }
     this.render();
   }
@@ -85,6 +86,7 @@ export class Menu {
     if (this.view === 'tour') return this.renderTour();
     if (this.view === 'league') return this.renderLeague();
     if (this.view === 'career') return this.renderCareer();
+    if (this.view === 'cm') return this.renderCareerMode();
     const s = this.settings;
     const opts = Object.keys(OPTIONS).map(k => `
       <div class="opt" data-key="${k}">
@@ -107,7 +109,8 @@ export class Menu {
           <button id="btn-start" class="big">JOUER</button>
           <button id="btn-tour" class="big gold">🏆 TOURNOI</button>
           <button id="btn-league" class="big gold">📋 CHAMPIONNAT</button>
-          <button id="btn-career" class="big alt">🏅 CARRIÈRE</button>
+          <button id="btn-cm" class="big gold">⭐ CARRIÈRE</button>
+          <button id="btn-career" class="big alt">📊 STATS</button>
           ${this.canInstall ? '<button id="btn-install" class="big alt">INSTALLER</button>' : ''}
         </div>
         <p class="small">Paysage recommandé · Clavier : flèches + Espace / K / L / I / Maj</p>
@@ -121,6 +124,7 @@ export class Menu {
     });
     this.root.querySelector('#btn-tour').onclick = () => { this.view = 'tour'; this.render(); };
     this.root.querySelector('#btn-league').onclick = () => { this.view = 'league'; this.render(); };
+    this.root.querySelector('#btn-cm').onclick = () => { this.view = 'cm'; this.render(); };
     this.root.querySelector('#btn-career').onclick = () => { this.view = 'career'; this.render(); };
     const inst = this.root.querySelector('#btn-install');
     if (inst) inst.onclick = () => this.onInstall && this.onInstall();
@@ -238,7 +242,7 @@ export class Menu {
     ].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
     const done = ACHIEVEMENTS.filter(a => unlocked[a.id]).length;
     const list = ACHIEVEMENTS.map(a => `<div class="ach${unlocked[a.id] ? ' on' : ''}"><i>${unlocked[a.id] ? a.icon : '🔒'}</i><div><b>${a.name}</b><span>${a.desc}</span></div></div>`).join('');
-    this.root.innerHTML = `<div class="menu-bg"></div><div class="menu"><h1>FOOT <span>LEGEND</span></h1><p class="tagline">Carrière</p>
+    this.root.innerHTML = `<div class="menu-bg"></div><div class="menu"><h1>FOOT <span>LEGEND</span></h1><p class="tagline">Statistiques</p>
       <div class="stat-grid">${cells}</div>
       <p class="tour-status">Succès : <b>${done} / ${ACHIEVEMENTS.length}</b></p>
       <div class="ach-grid">${list}</div>
@@ -249,16 +253,77 @@ export class Menu {
     };
   }
 
+  leagueRows(l) {
+    return League.table(l).map((r, i) => {
+      const tm = teamOf(r.id);
+      return `<tr class="${r.id === l.user ? 'me' : ''}"><td>${i + 1}</td><td class="tn"><i style="background:${hex(tm.kit.shirt)}"></i>${tm.name}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
+    }).join('');
+  }
+
+  renderCareerMode() {
+    const c = CareerMode.load();
+    let body;
+    if (!c) {
+      body = this.pickerHtml('Carrière : enchaîne les saisons, gagne des points d\'entraînement et améliore ton équipe. Les adversaires progressent aussi !');
+    } else {
+      const l = c.league;
+      const ups = LINES.map(x => {
+        const lv = c.up[x.id], max = lv >= MAX_LEVEL, cost = CareerMode.cost(c, x.id);
+        const bar = '▮'.repeat(lv) + '▯'.repeat(MAX_LEVEL - lv);
+        return `<div class="up"><span>${x.icon} ${x.name}</span><em>${bar}</em><button class="opt-val" data-up="${x.id}" ${max || c.points < cost ? 'disabled' : ''}>${max ? 'MAX' : '+1 · ' + cost + ' pts'}</button></div>`;
+      }).join('');
+      let status, actions;
+      if (l.status === 'playing') {
+        status = `Journée ${l.day + 1} / ${l.days.length} · contre <b>${teamOf(League.opponent(l)).name}</b>`;
+        actions = '<button id="btn-continue" class="big gold">JOUER LE MATCH</button>';
+      } else {
+        const rk = League.rank(l);
+        status = rk === 1 ? '🏆 Saison remportée !' : `Saison terminée : ${rk}e sur ${TEAMS.length}`;
+        actions = '<button id="btn-next" class="big gold">SAISON SUIVANTE</button>';
+      }
+      const titles = c.history.filter(h => h.rank === 1).length;
+      body = `<p class="tour-status">Saison <b>${c.season}</b> · ${teamOf(c.user).name} · 🏆 ${titles} · Points d'entraînement : <b>${c.points}</b></p>
+        <div class="ups">${ups}</div>
+        <p class="tour-status">${status}</p>
+        <table class="league-table"><tr><th>#</th><th class="tn">Équipe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>+/-</th><th>Pts</th></tr>${this.leagueRows(l)}</table>
+        <div class="row">${actions}<button id="btn-reset" class="big alt">ABANDONNER</button><button id="btn-back" class="big alt">RETOUR</button></div>`;
+    }
+    this.root.innerHTML = `<div class="menu-bg"></div><div class="menu"><h1>FOOT <span>LEGEND</span></h1><p class="tagline">Carrière</p>${body}</div>`;
+    const $ = sel => this.root.querySelector(sel);
+    this.root.querySelectorAll('.arrow').forEach(b => {
+      b.onclick = () => {
+        const i = TEAMS.findIndex(x => x.id === this.tourTeam);
+        this.tourTeam = TEAMS[(i + Number(b.dataset.move) + TEAMS.length) % TEAMS.length].id;
+        this.render();
+      };
+    });
+    this.root.querySelectorAll('.opt').forEach(o => {
+      o.querySelector('button').onclick = () => { this.cycleOpt(o.dataset.key); saveSettings(this.settings); };
+    });
+    this.root.querySelectorAll('[data-up]').forEach(b => {
+      b.onclick = () => { CareerMode.upgrade(c, b.dataset.up); this.render(); };
+    });
+    if ($('#btn-back')) $('#btn-back').onclick = () => { this.view = 'quick'; this.render(); };
+    if ($('#btn-new')) $('#btn-new').onclick = () => { CareerMode.create(this.tourTeam); this.render(); };
+    if ($('#btn-next')) $('#btn-next').onclick = () => { CareerMode.nextSeason(c); this.render(); };
+    if ($('#btn-reset')) $('#btn-reset').onclick = () => {
+      if (confirm('Abandonner cette carrière ? Tout sera perdu.')) { CareerMode.clear(); this.render(); }
+    };
+    if ($('#btn-continue')) $('#btn-continue').onclick = () => {
+      this.onStart({
+        ...this.settings, homeTeam: c.user, awayTeam: League.opponent(c.league), careerMode: true,
+        homeBoost: CareerMode.userBoost(c), awayBoost: CareerMode.oppBoost(c)
+      });
+    };
+  }
+
   renderLeague() {
     const l = League.load();
     let body;
     if (!l) {
       body = this.pickerHtml('Championnat : 8 équipes, 7 journées, tous contre tous. Ta progression est sauvegardée.');
     } else {
-      const rows = League.table(l).map((r, i) => {
-        const tm = teamOf(r.id);
-        return `<tr class="${r.id === l.user ? 'me' : ''}"><td>${i + 1}</td><td class="tn"><i style="background:${hex(tm.kit.shirt)}"></i>${tm.name}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
-      }).join('');
+      const rows = this.leagueRows(l);
       let status, actions;
       if (l.status === 'playing') {
         status = `<p class="tour-status">Journée ${l.day + 1} / ${l.days.length} · contre <b>${teamOf(League.opponent(l)).name}</b></p>`;

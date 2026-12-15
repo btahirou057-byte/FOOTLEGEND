@@ -69,7 +69,7 @@ export class Team {
       const prof = ROLE_PROFILE[slot.role];
       const boost = this.def.star && this.def.star.index === i ? this.def.star.boost : 0;
       const stat = (key, extra = 0) =>
-        Math.round(clamp(this.def.rating + prof[key] + (rnd() - 0.5) * 10 + extra, 25, 99));
+        Math.round(clamp(this.def.rating + ((this.def.roleBoost && this.def.roleBoost[slot.role]) || 0) + prof[key] + (rnd() - 0.5) * 10 + extra, 25, 99));
       const stats = {
         pace: stat('pace', boost),
         shooting: stat('shooting', boost),
