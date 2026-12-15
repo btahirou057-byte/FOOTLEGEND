@@ -332,3 +332,12 @@ body.ad-on #menu { padding-bottom: 64px; }
 .bt.win { font-weight: 700; background: rgba(255,216,74,.18); }
 .bt.me span { color: #8fe3ff; }
 .bt.empty { opacity: .4; justify-content: center; }
+
+/* ---------- championnat ---------- */
+.league-table { border-collapse: collapse; margin: 6px auto; font-size: 13px; width: 100%; max-width: 560px; }
+.league-table th, .league-table td { padding: 3px 6px; text-align: center; }
+.league-table th { opacity: .7; font-size: 11px; }
+.league-table .tn { text-align: left; }
+.league-table td.tn i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid #fff8; margin-right: 6px; }
+.league-table tr:nth-child(even) td { background: rgba(255,255,255,.05); }
+.league-table tr.me td { background: rgba(143,227,255,.18); font-weight: 700; }

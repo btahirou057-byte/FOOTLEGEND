@@ -1,4 +1,5 @@
 import { TEAMS, FORMATIONS, DEFAULTS } from '../config.js';
+import { League } from '../league.js';
 import { Tournament, ROUND_NAMES, teamOf } from '../tournament.js';
 
 // =====================================================================
@@ -57,7 +58,8 @@ export class Menu {
     this.view = 'quick';          // 'quick' = match rapide, 'tour' = tournoi
     this.tourTeam = this.settings.homeTeam;
     try {
-      if (sessionStorage.getItem('fl.tour')) { this.view = 'tour'; sessionStorage.removeItem('fl.tour'); }
+      const f = sessionStorage.getItem('fl.tour');
+      if (f) { this.view = f === 'league' ? 'league' : 'tour'; sessionStorage.removeItem('fl.tour'); }
     } catch { /* ignore */ }
     this.render();
   }
@@ -80,6 +82,7 @@ export class Menu {
 
   render() {
     if (this.view === 'tour') return this.renderTour();
+    if (this.view === 'league') return this.renderLeague();
     const s = this.settings;
     const opts = Object.keys(OPTIONS).map(k => `
       <div class="opt" data-key="${k}">
@@ -101,6 +104,7 @@ export class Menu {
         <div class="row">
           <button id="btn-start" class="big">JOUER</button>
           <button id="btn-tour" class="big gold">🏆 TOURNOI</button>
+          <button id="btn-league" class="big gold">📋 CHAMPIONNAT</button>
           ${this.canInstall ? '<button id="btn-install" class="big alt">INSTALLER</button>' : ''}
         </div>
         <p class="small">Paysage recommandé · Clavier : flèches + Espace / K / L / I / Maj</p>
@@ -113,6 +117,7 @@ export class Menu {
       o.querySelector('button').onclick = () => this.cycleOpt(o.dataset.key);
     });
     this.root.querySelector('#btn-tour').onclick = () => { this.view = 'tour'; this.render(); };
+    this.root.querySelector('#btn-league').onclick = () => { this.view = 'league'; this.render(); };
     const inst = this.root.querySelector('#btn-install');
     if (inst) inst.onclick = () => this.onInstall && this.onInstall();
     this.root.querySelector('#btn-start').onclick = () => {
@@ -145,14 +150,11 @@ export class Menu {
     return `<div class="bracket">${cols.join('')}</div>`;
   }
 
-  renderTour() {
+  pickerHtml(text) {
     const s = this.settings;
-    const t = Tournament.load();
-    let body;
-    if (!t) {
       const tm = teamOf(this.tourTeam) || TEAMS[0];
-      body = `
-        <p class="small">Coupe à élimination directe : 8 équipes, 3 tours. Ta progression est sauvegardée.</p>
+    return `
+        <p class="small">${text}</p>
         <div class="teams">
           <div class="team-pick">
             <button class="arrow" data-move="-1">‹</button>
@@ -172,6 +174,14 @@ export class Menu {
           <div class="opt" data-key="halfMinutes"><span>${LABELS.halfMinutes}</span><button class="opt-val">${fmt('halfMinutes', s.halfMinutes)}</button></div>
         </div>
         <div class="row"><button id="btn-new" class="big gold">COMMENCER</button><button id="btn-back" class="big alt">RETOUR</button></div>`;
+  }
+
+  renderTour() {
+    const s = this.settings;
+    const t = Tournament.load();
+    let body;
+    if (!t) {
+      body = this.pickerHtml('Coupe à élimination directe : 8 équipes, 3 tours. Ta progression est sauvegardée.');
     } else {
       let status = '';
       let actions;
@@ -210,6 +220,52 @@ export class Menu {
     };
     if ($('#btn-continue')) $('#btn-continue').onclick = () => {
       this.onStart({ ...this.settings, homeTeam: t.user, awayTeam: Tournament.opponent(t), tournament: true });
+    };
+  }
+
+  renderLeague() {
+    const l = League.load();
+    let body;
+    if (!l) {
+      body = this.pickerHtml('Championnat : 8 équipes, 7 journées, tous contre tous. Ta progression est sauvegardée.');
+    } else {
+      const rows = League.table(l).map((r, i) => {
+        const tm = teamOf(r.id);
+        return `<tr class="${r.id === l.user ? 'me' : ''}"><td>${i + 1}</td><td class="tn"><i style="background:${hex(tm.kit.shirt)}"></i>${tm.name}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`;
+      }).join('');
+      let status, actions;
+      if (l.status === 'playing') {
+        status = `<p class="tour-status">Journée ${l.day + 1} / ${l.days.length} · contre <b>${teamOf(League.opponent(l)).name}</b></p>`;
+        actions = '<button id="btn-continue" class="big gold">JOUER LE MATCH</button><button id="btn-reset" class="big alt">ABANDONNER</button>';
+      } else {
+        const rk = League.rank(l);
+        status = rk === 1
+          ? `<p class="tour-status champ">🏆 CHAMPION ! Tu termines 1er avec ${teamOf(l.user).name}.</p>`
+          : `<p class="tour-status out">Saison terminée : tu finis ${rk}${rk === 1 ? 'er' : 'e'} sur ${TEAMS.length}.</p>`;
+        actions = '<button id="btn-reset" class="big gold">NOUVEAU CHAMPIONNAT</button>';
+      }
+      body = `${status}<table class="league-table"><tr><th>#</th><th class="tn">Équipe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>+/-</th><th>Pts</th></tr>${rows}</table>
+        <div class="row">${actions}<button id="btn-back" class="big alt">RETOUR</button></div>`;
+    }
+    this.root.innerHTML = `<div class="menu-bg"></div><div class="menu"><h1>FOOT <span>LEGEND</span></h1><p class="tagline">Championnat</p>${body}</div>`;
+    const $ = sel => this.root.querySelector(sel);
+    this.root.querySelectorAll('.arrow').forEach(b => {
+      b.onclick = () => {
+        const i = TEAMS.findIndex(x => x.id === this.tourTeam);
+        this.tourTeam = TEAMS[(i + Number(b.dataset.move) + TEAMS.length) % TEAMS.length].id;
+        this.render();
+      };
+    });
+    this.root.querySelectorAll('.opt').forEach(o => {
+      o.querySelector('button').onclick = () => { this.cycleOpt(o.dataset.key); saveSettings(this.settings); };
+    });
+    if ($('#btn-back')) $('#btn-back').onclick = () => { this.view = 'quick'; this.render(); };
+    if ($('#btn-new')) $('#btn-new').onclick = () => { League.create(this.tourTeam); this.render(); };
+    if ($('#btn-reset')) $('#btn-reset').onclick = () => {
+      if (l.status !== 'playing' || confirm('Abandonner ce championnat ?')) { League.clear(); this.render(); }
+    };
+    if ($('#btn-continue')) $('#btn-continue').onclick = () => {
+      this.onStart({ ...this.settings, homeTeam: l.user, awayTeam: League.opponent(l), league: true });
     };
   }
 

@@ -19,7 +19,7 @@ function poisson(lambda) {
   return k - 1;
 }
 
-function simScore(a, b) {
+export function simScore(a, b) {
   const d = (rating(a) - rating(b)) / 40;
   return [poisson(1.35 * Math.exp(d)), poisson(1.35 * Math.exp(-d))];
 }
