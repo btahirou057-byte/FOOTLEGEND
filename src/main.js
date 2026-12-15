@@ -297,13 +297,17 @@ class Game {
           const res = c && CareerMode.report(c, m.home.score, m.away.score);
           const goCm = () => { try { sessionStorage.setItem('fl.tour', 'cm'); } catch { /* ignore */ } location.reload(); };
           hud.showFulltime(m, data, goCm, () => location.reload(), { replay: 'CONTINUER', menu: 'MENU' });
-          this.recordCareer({ leagueWon: !!res && res.status === 'finished' && res.rank === 1 });
+          this.recordCareer({
+            leagueWon: !!res && res.status === 'finished' && res.rank === 1,
+            careerDone: !!res && !!res.careerDone,
+            careerTitles: c ? c.history.filter(h => h.rank === 1).length : 0
+          });
           if (res) {
-            const end = res.status === 'finished'
+            const end = res.careerDone ? ` · 🎓 carrière terminée ! Découvre ton bilan` : res.status === 'finished'
               ? ` · saison terminée : ${res.rank}${res.rank === 1 ? 'er 🏆' : 'e'} (+${res.bonus} pts)`
               : ` · ${res.rank}${res.rank === 1 ? 'er' : 'e'} au classement`;
             hud.el.overlay.querySelector('.motm').insertAdjacentHTML('afterend',
-              `<p class="motm tour-res"><b>Saison ${c.season}, journée ${res.day} · +${res.earned} points d'entraînement${end}</b></p>`);
+              `<p class="motm tour-res"><b>Saison ${c.season}/10, journée ${res.day} · +${res.earned} points d'entraînement${end}</b></p>`);
           }
           return;
         }

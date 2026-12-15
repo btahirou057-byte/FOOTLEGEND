@@ -15,6 +15,7 @@ export const LINES = [
   { id: 'GK', name: 'Gardien', icon: '🧤' }
 ];
 export const MAX_LEVEL = 10;
+export const MAX_SEASONS = 10;
 const PER_LEVEL = 1.5;                       // points de note par niveau
 const SEASON_BONUS = [12, 8, 5, 3, 2, 2, 1, 1];
 
@@ -32,6 +33,7 @@ export const CareerMode = {
     const c = {
       v: 1, user: userId, season: 1, points: 0,
       up: { ATT: 0, MID: 0, DEF: 0, GK: 0 }, history: [],
+      rec: { w: 0, d: 0, l: 0, gf: 0, ga: 0 }, done: false,
       league: League.build(userId)
     };
     this.save(c);
@@ -66,6 +68,9 @@ export const CareerMode = {
   report(c, userGoals, oppGoals) {
     const res = League.report(c.league, userGoals, oppGoals, false);
     if (!res) return null;
+    const r = c.rec || (c.rec = { w: 0, d: 0, l: 0, gf: 0, ga: 0 });
+    r.gf += userGoals; r.ga += oppGoals;
+    if (userGoals > oppGoals) r.w++; else if (userGoals === oppGoals) r.d++; else r.l++;
     let earned = userGoals > oppGoals ? 3 : userGoals === oppGoals ? 1 : 0;
     if (oppGoals === 0) earned++;
     res.earned = earned;
@@ -73,6 +78,7 @@ export const CareerMode = {
     if (res.status === 'finished') {
       res.bonus = SEASON_BONUS[Math.min(res.rank, SEASON_BONUS.length) - 1];
       c.history.push({ season: c.season, rank: res.rank });
+      if (c.season >= MAX_SEASONS) { c.done = true; res.careerDone = true; }
     }
     c.points += earned + res.bonus;
     this.save(c);
@@ -85,3 +91,19 @@ export const CareerMode = {
     this.save(c);
   }
 };
+
+/** Bilan final d'une carrière terminée. */
+export function careerSummary(c) {
+  const ranks = c.history.map(h => h.rank);
+  const titles = ranks.filter(r => r === 1).length;
+  const podiums = ranks.filter(r => r <= 3).length;
+  const avg = ranks.length ? ranks.reduce((a, b) => a + b, 0) / ranks.length : 0;
+  const levels = Object.values(c.up).reduce((a, b) => a + b, 0);
+  let title = 'Joueur de club';
+  if (titles >= 8) title = 'Légende éternelle';
+  else if (titles >= 5) title = 'Dynastie';
+  else if (titles >= 3) title = 'Grand entraîneur';
+  else if (titles >= 1) title = 'Champion';
+  else if (podiums >= 4) title = 'Habitué du podium';
+  return { ranks, titles, podiums, avg, levels, title, best: ranks.length ? Math.min(...ranks) : 0 };
+}

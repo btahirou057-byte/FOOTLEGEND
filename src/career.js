@@ -9,7 +9,7 @@ const EMPTY = {
   matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, cleanSheets: 0,
   shots: 0, onTarget: 0, passes: 0, passesOk: 0, tackles: 0, saves: 0,
   yellow: 0, red: 0, streak: 0, bestStreak: 0, biggestWin: 0,
-  tournamentsWon: 0, leaguesWon: 0
+  tournamentsWon: 0, leaguesWon: 0, careersDone: 0, bestCareerTitles: 0
 };
 
 // c = contexte du match qui vient de finir : { gf, ga, diff, cards, saves, difficulty }
@@ -32,6 +32,8 @@ export const ACHIEVEMENTS = [
   { id: 'saves8', icon: '🦸', name: 'Gardien en état de grâce', desc: 'Faire 8 arrêts dans un match', test: (s, c) => c && c.saves >= 8 },
   { id: 'tackles50', icon: '🛡️', name: 'Récupérateur', desc: 'Réussir 50 tacles en carrière', test: s => s.tackles >= 50 },
   { id: 'tour_win', icon: '🏆', name: 'Roi de la coupe', desc: 'Gagner un tournoi', test: s => s.tournamentsWon >= 1 },
+  { id: 'career_end', icon: '🎓', name: 'Carrière accomplie', desc: 'Terminer une carrière de 10 saisons', test: s => s.careersDone >= 1 },
+  { id: 'dynasty', icon: '🏛️', name: 'Dynastie', desc: 'Gagner 5 titres dans une même carrière', test: s => s.bestCareerTitles >= 5 },
   { id: 'league_win', icon: '🥇', name: 'Champion', desc: 'Gagner un championnat', test: s => s.leaguesWon >= 1 }
 ];
 
@@ -75,6 +77,10 @@ export const Career = {
     }
     if (extra.tournamentWon) s.tournamentsWon++;
     if (extra.leagueWon) s.leaguesWon++;
+    if (extra.careerDone) {
+      s.careersDone++;
+      s.bestCareerTitles = Math.max(s.bestCareerTitles, extra.careerTitles || 0);
+    }
 
     const ctx = {
       gf, ga, diff: gf - ga, cards: st.yellow + st.red, saves: st.saves,

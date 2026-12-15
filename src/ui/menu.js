@@ -1,5 +1,5 @@
 import { TEAMS, FORMATIONS, DEFAULTS } from '../config.js';
-import { CareerMode, LINES, MAX_LEVEL } from '../careermode.js';
+import { CareerMode, LINES, MAX_LEVEL, MAX_SEASONS, careerSummary } from '../careermode.js';
 import { Career, ACHIEVEMENTS } from '../career.js';
 import { League } from '../league.js';
 import { Tournament, ROUND_NAMES, teamOf } from '../tournament.js';
@@ -260,6 +260,30 @@ export class Menu {
     }).join('');
   }
 
+  renderCareerSummary(c) {
+    const sm = careerSummary(c);
+    const r = c.rec || { w: 0, d: 0, l: 0, gf: 0, ga: 0 };
+    const t = teamOf(c.user);
+    const seasons = sm.ranks.map((rk, i) => `<div class="stat ${rk === 1 ? 'gold-stat' : ''}"><b>${rk === 1 ? '🏆' : rk + 'e'}</b><span>Saison ${i + 1}</span></div>`).join('');
+    this.root.innerHTML = `<div class="menu-bg"></div><div class="menu"><h1>FOOT <span>LEGEND</span></h1><p class="tagline">Bilan de carrière</p>
+      <p class="tour-status champ">${sm.title} · ${t.name}</p>
+      <div class="stat-grid">
+        <div class="stat"><b>${sm.titles}</b><span>Titres</span></div>
+        <div class="stat"><b>${sm.podiums}</b><span>Podiums</span></div>
+        <div class="stat"><b>${sm.best}e</b><span>Meilleur classement</span></div>
+        <div class="stat"><b>${sm.avg.toFixed(1)}</b><span>Classement moyen</span></div>
+        <div class="stat"><b>${r.w}-${r.d}-${r.l}</b><span>V-N-D</span></div>
+        <div class="stat"><b>${r.gf}</b><span>Buts marqués</span></div>
+        <div class="stat"><b>${r.ga}</b><span>Buts encaissés</span></div>
+        <div class="stat"><b>${sm.levels}</b><span>Niveaux d'équipe</span></div>
+      </div>
+      <p class="tour-status">Tes ${MAX_SEASONS} saisons</p>
+      <div class="stat-grid season-grid">${seasons}</div>
+      <div class="row"><button id="btn-reset" class="big gold">NOUVELLE CARRIÈRE</button><button id="btn-back" class="big alt">RETOUR</button></div></div>`;
+    this.root.querySelector('#btn-back').onclick = () => { this.view = 'quick'; this.render(); };
+    this.root.querySelector('#btn-reset').onclick = () => { CareerMode.clear(); this.render(); };
+  }
+
   renderCareerMode() {
     const c = CareerMode.load();
     let body;
@@ -267,6 +291,7 @@ export class Menu {
       body = this.pickerHtml('Carrière : enchaîne les saisons, gagne des points d\'entraînement et améliore ton équipe. Les adversaires progressent aussi !');
     } else {
       const l = c.league;
+      if (c.done) return this.renderCareerSummary(c);
       const ups = LINES.map(x => {
         const lv = c.up[x.id], max = lv >= MAX_LEVEL, cost = CareerMode.cost(c, x.id);
         const bar = '▮'.repeat(lv) + '▯'.repeat(MAX_LEVEL - lv);
@@ -282,7 +307,7 @@ export class Menu {
         actions = '<button id="btn-next" class="big gold">SAISON SUIVANTE</button>';
       }
       const titles = c.history.filter(h => h.rank === 1).length;
-      body = `<p class="tour-status">Saison <b>${c.season}</b> · ${teamOf(c.user).name} · 🏆 ${titles} · Points d'entraînement : <b>${c.points}</b></p>
+      body = `<p class="tour-status">Saison <b>${c.season} / ${MAX_SEASONS}</b> · ${teamOf(c.user).name} · 🏆 ${titles} · Points d'entraînement : <b>${c.points}</b></p>
         <div class="ups">${ups}</div>
         <p class="tour-status">${status}</p>
         <table class="league-table"><tr><th>#</th><th class="tn">Équipe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>+/-</th><th>Pts</th></tr>${this.leagueRows(l)}</table>
