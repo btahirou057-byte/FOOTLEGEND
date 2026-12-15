@@ -6,7 +6,7 @@
 //  Changer VERSION à chaque mise à jour des fichiers listés.
 // =====================================================================
 
-const VERSION = 'footlegend-v6';
+const VERSION = 'footlegend-v7';
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 
 const APP_FILES = [

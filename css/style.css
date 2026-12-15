@@ -367,3 +367,6 @@ body.ad-on #menu { padding-bottom: 64px; }
 .up em { flex: 1; font-style: normal; letter-spacing: -1px; color: #ffd84a; font-size: 11px; }
 .up button { flex: none; padding: 4px 8px; font-size: 12px; }
 .up button:disabled { opacity: .4; }
+
+.season-grid { grid-template-columns: repeat(5, 1fr); }
+.stat.gold-stat { background: rgba(255,216,74,.2); }
