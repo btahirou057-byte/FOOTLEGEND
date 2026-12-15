@@ -1,4 +1,5 @@
 import { TEAMS, FORMATIONS, DEFAULTS } from '../config.js';
+import { Career, ACHIEVEMENTS } from '../career.js';
 import { League } from '../league.js';
 import { Tournament, ROUND_NAMES, teamOf } from '../tournament.js';
 
@@ -83,6 +84,7 @@ export class Menu {
   render() {
     if (this.view === 'tour') return this.renderTour();
     if (this.view === 'league') return this.renderLeague();
+    if (this.view === 'career') return this.renderCareer();
     const s = this.settings;
     const opts = Object.keys(OPTIONS).map(k => `
       <div class="opt" data-key="${k}">
@@ -105,6 +107,7 @@ export class Menu {
           <button id="btn-start" class="big">JOUER</button>
           <button id="btn-tour" class="big gold">🏆 TOURNOI</button>
           <button id="btn-league" class="big gold">📋 CHAMPIONNAT</button>
+          <button id="btn-career" class="big alt">🏅 CARRIÈRE</button>
           ${this.canInstall ? '<button id="btn-install" class="big alt">INSTALLER</button>' : ''}
         </div>
         <p class="small">Paysage recommandé · Clavier : flèches + Espace / K / L / I / Maj</p>
@@ -118,6 +121,7 @@ export class Menu {
     });
     this.root.querySelector('#btn-tour').onclick = () => { this.view = 'tour'; this.render(); };
     this.root.querySelector('#btn-league').onclick = () => { this.view = 'league'; this.render(); };
+    this.root.querySelector('#btn-career').onclick = () => { this.view = 'career'; this.render(); };
     const inst = this.root.querySelector('#btn-install');
     if (inst) inst.onclick = () => this.onInstall && this.onInstall();
     this.root.querySelector('#btn-start').onclick = () => {
@@ -220,6 +224,28 @@ export class Menu {
     };
     if ($('#btn-continue')) $('#btn-continue').onclick = () => {
       this.onStart({ ...this.settings, homeTeam: t.user, awayTeam: Tournament.opponent(t), tournament: true });
+    };
+  }
+
+  renderCareer() {
+    const { stats: s, unlocked } = Career.load();
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) + ' %' : '–');
+    const cells = [
+      ['Matchs', s.matches], ['Victoires', s.wins], ['Nuls', s.draws], ['Défaites', s.losses],
+      ['Buts marqués', s.gf], ['Buts encaissés', s.ga], ['Cages inviolées', s.cleanSheets], ['Plus large victoire', s.biggestWin ? '+' + s.biggestWin : '–'],
+      ['Tirs', s.shots], ['Tirs cadrés', pct(s.onTarget, s.shots)], ['Passes réussies', pct(s.passesOk, s.passes)], ['Tacles', s.tackles],
+      ['Arrêts', s.saves], ['Cartons', `${s.yellow} 🟨 ${s.red} 🟥`], ['Meilleure série', s.bestStreak], ['Tournois / Titres', `${s.tournamentsWon} / ${s.leaguesWon}`]
+    ].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+    const done = ACHIEVEMENTS.filter(a => unlocked[a.id]).length;
+    const list = ACHIEVEMENTS.map(a => `<div class="ach${unlocked[a.id] ? ' on' : ''}"><i>${unlocked[a.id] ? a.icon : '🔒'}</i><div><b>${a.name}</b><span>${a.desc}</span></div></div>`).join('');
+    this.root.innerHTML = `<div class="menu-bg"></div><div class="menu"><h1>FOOT <span>LEGEND</span></h1><p class="tagline">Carrière</p>
+      <div class="stat-grid">${cells}</div>
+      <p class="tour-status">Succès : <b>${done} / ${ACHIEVEMENTS.length}</b></p>
+      <div class="ach-grid">${list}</div>
+      <div class="row"><button id="btn-back" class="big">RETOUR</button><button id="btn-reset" class="big alt">EFFACER</button></div></div>`;
+    this.root.querySelector('#btn-back').onclick = () => { this.view = 'quick'; this.render(); };
+    this.root.querySelector('#btn-reset').onclick = () => {
+      if (confirm('Effacer toutes les statistiques et les succès ?')) { Career.clear(); this.render(); }
     };
   }
 

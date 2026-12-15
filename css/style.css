@@ -341,3 +341,21 @@ body.ad-on #menu { padding-bottom: 64px; }
 .league-table td.tn i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid #fff8; margin-right: 6px; }
 .league-table tr:nth-child(even) td { background: rgba(255,255,255,.05); }
 .league-table tr.me td { background: rgba(143,227,255,.18); font-weight: 700; }
+
+/* ---------- carrière et succès ---------- */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; max-width: 640px; margin: 6px auto; }
+.stat { background: rgba(255,255,255,.07); border-radius: 8px; padding: 6px 4px; text-align: center; }
+.stat b { display: block; font-size: 17px; }
+.stat span { font-size: 10px; opacity: .7; text-transform: uppercase; }
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; width: 100%; max-width: 700px; margin: 4px auto; }
+.ach { display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,.05); border-radius: 8px; padding: 6px 8px; text-align: left; opacity: .5; }
+.ach.on { opacity: 1; background: rgba(255,216,74,.16); }
+.ach i { font-style: normal; font-size: 22px; }
+.ach b { display: block; font-size: 13px; }
+.ach span { font-size: 11px; opacity: .8; }
+.unlocked { margin: 8px 0; padding: 6px 10px; border-radius: 8px; background: rgba(255,216,74,.18); color: #ffd84a; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; }
+.unlocked b { width: 100%; }
+
+/* menu plus haut que l'écran : reste défilable depuis le haut (rien n'est coupé) */
+#menu { align-items: flex-start; }
+#menu .menu { margin: auto; }

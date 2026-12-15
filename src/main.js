@@ -12,6 +12,7 @@ import { Commentary } from './commentary.js';
 import { Input } from './ui/input.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { Career } from './career.js';
 import { League } from './league.js';
 import { Tournament, teamOf } from './tournament.js';
 import { showMenuBanner, removeBanner } from './ads.js';
@@ -295,6 +296,7 @@ class Game {
           const res = l && League.report(l, m.home.score, m.away.score);
           const goLeague = () => { try { sessionStorage.setItem('fl.tour', 'league'); } catch { /* ignore */ } location.reload(); };
           hud.showFulltime(m, data, goLeague, () => location.reload(), { replay: 'CONTINUER', menu: 'MENU' });
+          this.recordCareer({ leagueWon: !!res && res.status === 'finished' && res.rank === 1 });
           if (res) {
             const out = { win: 'Victoire (+3 pts)', draw: 'Match nul (+1 pt)', loss: 'Défaite' }[res.result];
             const end = res.status === 'finished' ? (res.rank === 1 ? ' · 🏆 Champion !' : ` · saison terminée, ${res.rank}e`) : ` · tu es ${res.rank}${res.rank === 1 ? 'er' : 'e'} au classement`;
@@ -304,6 +306,7 @@ class Game {
         }
         if (!this.settings.tournament) {
           hud.showFulltime(m, data, () => location.reload(), () => location.reload());
+          this.recordCareer();
           return;
         }
         // tournoi : on enregistre le résultat tout de suite (sauvegarde)
@@ -311,6 +314,7 @@ class Game {
         const res = t && Tournament.report(t, m.home.score, m.away.score);
         const goTour = () => { try { sessionStorage.setItem('fl.tour', '1'); } catch { /* ignore */ } location.reload(); };
         hud.showFulltime(m, data, goTour, () => location.reload(), { replay: 'CONTINUER', menu: 'MENU' });
+        this.recordCareer({ tournamentWon: !!res && res.status === 'champion' });
         if (res) {
           let msg;
           if (res.match.pen) {
@@ -323,6 +327,16 @@ class Game {
         }
       }, 600);
     });
+  }
+
+  // statistiques de carrière + succès débloqués, affichés sur l'écran de fin
+  recordCareer(extra) {
+    let fresh = [];
+    try { fresh = Career.record(this.match, extra); } catch (err) { console.warn('Carrière :', err); }
+    if (!fresh.length) return;
+    const row = this.hud.el.overlay.querySelector('.row');
+    const html = `<div class="unlocked"><b>🏅 Succès débloqué${fresh.length > 1 ? 's' : ''}</b>${fresh.map(a => `<span>${a.icon} ${a.name}</span>`).join('')}</div>`;
+    if (row) row.insertAdjacentHTML('beforebegin', html);
   }
 
   pause() {
