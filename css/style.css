@@ -315,3 +315,20 @@ h1 span { color: #3ee07a; }
 
 /* place pour la bannière publicitaire (menu seulement) */
 body.ad-on #menu { padding-bottom: 64px; }
+
+/* ---------- tournoi ---------- */
+.big.gold { background: linear-gradient(180deg, #ffe27a, #e0a81e); }
+.tour-status { margin: 4px 0; font-size: 15px; }
+.tour-status.champ { color: #ffd84a; font-weight: 700; }
+.tour-status.out { color: #ffb3b3; }
+.tour-res { color: #ffd84a; }
+.bracket { display: flex; gap: 10px; justify-content: center; align-items: stretch; width: 100%; max-width: 640px; margin: 6px auto; }
+.bc { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+.bc h4 { margin: 0; font-size: 11px; text-transform: uppercase; opacity: .7; text-align: center; }
+.bm { background: rgba(255,255,255,.07); border-radius: 8px; overflow: hidden; }
+.bt { display: flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: 13px; }
+.bt i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #fff8; flex: none; }
+.bt span { flex: 1; text-align: left; }
+.bt.win { font-weight: 700; background: rgba(255,216,74,.18); }
+.bt.me span { color: #8fe3ff; }
+.bt.empty { opacity: .4; justify-content: center; }
