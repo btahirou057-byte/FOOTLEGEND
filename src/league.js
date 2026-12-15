@@ -45,8 +45,12 @@ export const League = {
   save(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* ignore */ } },
   clear() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } },
 
+  build(userId) {
+    return { v: 1, user: userId, day: 0, status: 'playing', days: schedule(shuffle(TEAMS.map(t => t.id))) };
+  },
+
   create(userId) {
-    const l = { v: 1, user: userId, day: 0, status: 'playing', days: schedule(shuffle(TEAMS.map(t => t.id))) };
+    const l = this.build(userId);
     this.save(l);
     return l;
   },
@@ -82,7 +86,7 @@ export const League = {
   rank(l) { return this.table(l).findIndex(r => r.id === l.user) + 1; },
 
   /** Enregistre le match du joueur, simule la journée, passe à la suivante. */
-  report(l, userGoals, oppGoals) {
+  report(l, userGoals, oppGoals, persist = true) {
     const m = this.userMatch(l);
     if (!m) return null;
     m.score = m.home === l.user ? [userGoals, oppGoals] : [oppGoals, userGoals];
@@ -92,7 +96,7 @@ export const League = {
     if (l.day >= l.days.length) { l.day = l.days.length - 1; l.status = 'finished'; }
     info.rank = this.rank(l);
     info.status = l.status;
-    this.save(l);
+    if (persist) this.save(l);
     return info;
   }
 };

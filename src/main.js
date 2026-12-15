@@ -12,6 +12,7 @@ import { Commentary } from './commentary.js';
 import { Input } from './ui/input.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { CareerMode } from './careermode.js';
 import { Career } from './career.js';
 import { League } from './league.js';
 import { Tournament, teamOf } from './tournament.js';
@@ -96,8 +97,8 @@ function tryFullscreen() {
 class Game {
   constructor(settings) {
     this.settings = settings;
-    const homeDef = TEAMS.find(t => t.id === settings.homeTeam) || TEAMS[0];
-    const awayDef = TEAMS.find(t => t.id === settings.awayTeam) || TEAMS[1];
+    const homeDef = { ...(TEAMS.find(t => t.id === settings.homeTeam) || TEAMS[0]), roleBoost: settings.homeBoost };
+    const awayDef = { ...(TEAMS.find(t => t.id === settings.awayTeam) || TEAMS[1]), roleBoost: settings.awayBoost };
     const aiFormations = ['4-3-3', '4-4-2', '4-2-3-1'];
 
     // ---- rendu ----
@@ -291,6 +292,21 @@ class Game {
     });
     m.on('fulltime', data => {
       setTimeout(() => {
+        if (this.settings.careerMode) {
+          const c = CareerMode.load();
+          const res = c && CareerMode.report(c, m.home.score, m.away.score);
+          const goCm = () => { try { sessionStorage.setItem('fl.tour', 'cm'); } catch { /* ignore */ } location.reload(); };
+          hud.showFulltime(m, data, goCm, () => location.reload(), { replay: 'CONTINUER', menu: 'MENU' });
+          this.recordCareer({ leagueWon: !!res && res.status === 'finished' && res.rank === 1 });
+          if (res) {
+            const end = res.status === 'finished'
+              ? ` · saison terminée : ${res.rank}${res.rank === 1 ? 'er 🏆' : 'e'} (+${res.bonus} pts)`
+              : ` · ${res.rank}${res.rank === 1 ? 'er' : 'e'} au classement`;
+            hud.el.overlay.querySelector('.motm').insertAdjacentHTML('afterend',
+              `<p class="motm tour-res"><b>Saison ${c.season}, journée ${res.day} · +${res.earned} points d'entraînement${end}</b></p>`);
+          }
+          return;
+        }
         if (this.settings.league) {
           const l = League.load();
           const res = l && League.report(l, m.home.score, m.away.score);

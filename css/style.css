@@ -359,3 +359,11 @@ body.ad-on #menu { padding-bottom: 64px; }
 /* menu plus haut que l'écran : reste défilable depuis le haut (rien n'est coupé) */
 #menu { align-items: flex-start; }
 #menu .menu { margin: auto; }
+
+/* ---------- mode carrière ---------- */
+.ups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; max-width: 640px; margin: 4px auto; }
+.up { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.07); border-radius: 8px; padding: 5px 8px; font-size: 13px; }
+.up span { flex: none; width: 90px; text-align: left; }
+.up em { flex: 1; font-style: normal; letter-spacing: -1px; color: #ffd84a; font-size: 11px; }
+.up button { flex: none; padding: 4px 8px; font-size: 12px; }
+.up button:disabled { opacity: .4; }
