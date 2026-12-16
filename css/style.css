@@ -370,3 +370,25 @@ body.ad-on #menu { padding-bottom: 64px; }
 
 .season-grid { grid-template-columns: repeat(5, 1fr); }
 .stat.gold-stat { background: rgba(255,216,74,.2); }
+
+/* ---------- menu compact (téléphone en paysage) : tout tient sur l'écran ---------- */
+@media (max-height: 430px) {
+  .menu { width: 98vw; gap: 4px; padding: 4px 8px 6px; }
+  .menu h1 { font-size: 24px; line-height: 1; }
+  .teams { gap: 6px; }
+  .vs { font-size: 16px; }
+  .arrow { width: 30px; height: 30px; font-size: 20px; }
+  .team-card { width: min(250px, 36vw); padding: 4px 8px; border-radius: 10px; }
+  .team-card .kit { display: none; }
+  .team-name { font-size: 14px; }
+  .team-rating { font-size: 11px; margin-top: 0; }
+  .team-side { margin-top: 2px; font-size: 9px; letter-spacing: 1px; }
+  .opts { grid-template-columns: repeat(4, 1fr); gap: 3px 6px; }
+  .opt { padding: 2px 6px; font-size: 11px; gap: 4px; }
+  .opt-val { min-width: 0; padding: 4px 6px; font-size: 11px; white-space: nowrap; }
+  .row { gap: 6px; margin-top: 2px; }
+  .big { padding: 8px 14px; font-size: 13px; letter-spacing: 1px; }
+  .menu .small { display: none; }
+  .menu > .small:only-of-type { display: block; }
+  body.ad-on #menu { padding-bottom: 60px; }
+}
